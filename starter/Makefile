@@ -8,6 +8,9 @@ LDLIBS  = -lmatio -lhdf5 -lopenblas -lm
 readdata: readdata.c knnio.c knnio.h
 	$(CC) $(CFLAGS) -o $@ readdata.c knnio.c $(LDLIBS)
 
+test_core: test_core.c knn_core.c knnio.c
+	mpicc -O3 -Wall -o $@ $^ -lmatio -lhdf5 -lopenblas -lm
+
 clean:
 	rm -f readdata
 .PHONY: clean
