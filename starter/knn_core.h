@@ -34,4 +34,28 @@ void update_knn(const double *Q, const double *nq, int64_t m_q, int64_t first_q,
  * in the file.  Call ONCE, at the end.                                     */
 void knn_finalize(double *bd, int64_t *bi, int64_t m, int k);
 
+/* ---- Part 2: every distance once, k-best kept for ALL n points ----
+ * A "record" of one point is 2k doubles: rec[0..k) squared distances,
+ * rec[k..2k) global indices stored as doubles (exact up to 2^53), as a
+ * max-heap on the distances.  All records are doubles, so one MPI datatype
+ * (MPI_Type_contiguous(2k, MPI_DOUBLE)) carries them.                      */
+
+/* Fill m records with +inf / -1. */
+void rec_init(double *rec, int64_t m, int k);
+
+/* Like update_knn, but each distance updates BOTH sides: the record of the
+ * query (rec_q, m_q records) and the record of the candidate (rec_c, m_c
+ * records).  self = 1 when C is Q itself (round 0): then only the query
+ * side is updated, because both (a,b) and (b,a) are computed anyway.     */
+void update_knn_sym(const double *Q, const double *nq, int64_t m_q, int64_t first_q,
+                    const double *C, const double *nc, int64_t m_c, int64_t first_c,
+                    int64_t d, int k, double *G, int64_t BS, int self,
+                    double *rec_q, double *rec_c);
+
+/* inout[i] <- the k best of in[i] and inout[i], for m records. */
+void rec_merge(const double *in, double *inout, int64_t m, int k);
+
+/* m records -> sorted bd (distances, sqrt) and bi (0-based int64), m x k. */
+void rec_finalize(const double *rec, int64_t m, int k, double *bd, int64_t *bi);
+
 #endif

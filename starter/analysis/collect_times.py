@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""collect_times.py -- build times.csv from the Slurm output files.
+
+    python3 analysis/collect_times.py *.out            (writes times.csv)
+    python3 analysis/collect_times.py -o ../times.csv *.out
+
+Takes every line that knn printed as
+    CSV,job,step,data,part,p,thread,total,mode,compute,wait,reduce
+(TEST lines from the -n / -v check runs are ignored), and adds, from the
+sacct table each job prints at its end, the cores per process and the
+MaxRSS of the same job step.  Rows already in the output file are kept;
+a (job, step) seen again is replaced.  Only the standard library.
+"""
+import argparse, csv, re, sys
+
+COLS = ["job", "step", "data", "part", "p", "thread", "total",
+        "mode", "compute", "wait", "reduce", "cpus_per_task", "maxrss_mb"]
+
+# sacct line:  2828024.3   64   128   00:00:41   51234K   COMPLETED
+SACCT = re.compile(r"^(\d+)\.(\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+\S+")
+UNIT = {"K": 1 / 1024, "M": 1, "G": 1024, "T": 1024 * 1024}
+
+
+def rss_mb(text):
+    m = re.match(r"^([\d.]+)([KMGT]?)$", text)
+    if not m:
+        return ""
+    return "%.1f" % (float(m.group(1)) * UNIT.get(m.group(2) or "K", 1 / 1024))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("-o", "--out", default="times.csv")
+    a = ap.parse_args()
+
+    rows, extra = {}, {}
+    try:
+        with open(a.out) as f:
+            for r in csv.DictReader(f):
+                rows[(r["job"], r["step"])] = r
+    except FileNotFoundError:
+        pass
+
+    for name in a.files:
+        with open(name, errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith("CSV,"):
+                    v = line.split(",")[1:]
+                    if len(v) < 11 or v[0] == "-":
+                        continue          # not run under Slurm: no job, no record
+                    r = dict(zip(COLS, v))
+                    rows[(r["job"], r["step"])] = r
+                m = SACCT.match(line)
+                if m:
+                    job, step, ntasks, cpus, rss = m.groups()
+                    extra[(job, step)] = (int(cpus) // max(int(ntasks), 1), rss_mb(rss))
+
+    for key, r in rows.items():
+        if key in extra:
+            r["cpus_per_task"], r["maxrss_mb"] = extra[key]
+
+    out = sorted(rows.values(), key=lambda r: (int(r["job"]), int(r["step"])))
+    with open(a.out, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
+        w.writeheader()
+        for r in out:
+            w.writerow({c: r.get(c, "") for c in COLS})
+    print("%s: %d runs" % (a.out, len(out)), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""plots.py -- every figure and table of the report, from times.csv only.
+
+    python3 analysis/plots.py times.csv            -> plots/*.png, plots/tables.md
+
+Needs matplotlib (pip install matplotlib).  A figure whose runs are not in
+times.csv yet is skipped with a message, so this can run at any time.
+When a case was run more than once, the MEDIAN is plotted, and the tables
+give how many runs it is (n).
+"""
+import csv, os, statistics, sys
+from collections import defaultdict
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+# colours: validated categorical slots (light surface), and text inks
+PART_COLOR = {1: "#257de0", 2: "#f47230", 3: "#00b894"}
+INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+FAISS = {"mnist": 1.9, "sift1m": 171.0, "gist1m": 381.0}   # README, 128 processes
+DATASETS = ["mnist", "sift1m", "personal", "gist1m"]
+
+plt.rcParams.update({
+    "font.size": 9, "axes.edgecolor": INK2, "axes.labelcolor": INK2,
+    "xtick.color": INK2, "ytick.color": INK2, "axes.titlecolor": INK,
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.6,
+    "axes.axisbelow": True, "legend.frameon": False, "savefig.dpi": 200,
+})
+
+
+def load(path):
+    rows = []
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            for k in ("part", "p", "thread"):
+                r[k] = int(r[k])
+            for k in ("total", "compute", "wait", "reduce"):
+                r[k] = float(r[k]) if r.get(k) not in (None, "") else None
+            r["maxrss_mb"] = float(r["maxrss_mb"]) if r.get("maxrss_mb") else None
+            c = r.get("cpus_per_task")
+            r["cpus"] = int(c) if c else (1 if r["p"] == 128 else 2)
+            rows.append(r)
+    return rows
+
+
+def pick(rows, **kw):
+    return [r for r in rows if all(r.get(k) == v for k, v in kw.items())]
+
+
+def med(rows, key="total"):
+    v = [r[key] for r in rows if r[key] is not None]
+    return (statistics.median(v), len(v)) if v else (None, 0)
+
+
+def fmt(x, nd=2):
+    return "–" if x is None else ("%.*f" % (nd, x))
+
+
+def nice_log_y(ax):
+    """plain-number ticks (1, 2, 5 x 10^k) on a log y axis"""
+    lo, hi = ax.get_ylim()
+    t, k = [], 10 ** int(__import__("math").floor(__import__("math").log10(lo)))
+    while k <= hi * 10:
+        for m in (1, 2, 5):
+            if lo <= m * k <= hi:
+                t.append(m * k)
+        k *= 10
+    ax.set_yticks(t, ["%g" % v for v in t])
+    ax.minorticks_off()
+
+
+def save(fig, name, outdir):
+    fig.tight_layout()
+    fig.savefig(os.path.join(outdir, name), facecolor="white")
+    plt.close(fig)
+    print("wrote", os.path.join(outdir, name))
+
+
+# ---------------------------------------------------------------- figures
+
+def fig_datasets(rows, outdir, md):
+    base = dict(mode="both", p=64, thread=1, cpus=2)
+    present = [d for d in DATASETS if pick(rows, data=d, **base)]
+    md.append("## Time per data set and part (64 processes x 2 cores, thread on)\n")
+    md.append("| data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |")
+    md.append("|---|---|---|---|---|---|---|")
+    for d in present:
+        t = {pt: med(pick(rows, data=d, part=pt, **base))[0] for pt in (1, 2, 3)}
+        r2 = t[1] / t[2] if t[1] and t[2] else None
+        r3 = t[1] / t[3] if t[1] and t[3] else None
+        md.append("| %s | %s | %s | %s | %s | %s | %s |" % (
+            d, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
+    md.append("")
+    if not present:
+        print("skip fig_datasets: no 64 x 2 runs yet"); return
+    fig, axes = plt.subplots(1, len(present), figsize=(2.3 * len(present) + 0.6, 2.8))
+    axes = [axes] if len(present) == 1 else axes
+    for ax, d in zip(axes, present):
+        for pt in (1, 2, 3):
+            t, n = med(pick(rows, data=d, part=pt, **base))
+            if t is None:
+                continue
+            ax.bar(pt, t, width=0.7, color=PART_COLOR[pt], edgecolor="white", linewidth=2)
+            ax.annotate("%.3g" % t, (pt, t), xytext=(0, 2), textcoords="offset points",
+                        ha="center", va="bottom", color=INK, fontsize=8)
+        ticks, names = [1, 2, 3], ["Part 1", "Part 2", "Part 3"]
+        if d in FAISS:                    # the time to beat, as a grey bar
+            ax.bar(4, FAISS[d], width=0.7, color="#b3b3b3", edgecolor="white", linewidth=2)
+            ax.annotate("%.3g" % FAISS[d], (4, FAISS[d]), xytext=(0, 2),
+                        textcoords="offset points", ha="center", va="bottom",
+                        color=INK, fontsize=8)
+            ticks.append(4); names.append("FAISS*")
+        ax.set_title(d)
+        ax.set_xticks(ticks, names)
+        ax.set_xlim(0.4, len(ticks) + 0.6)
+        ax.grid(axis="x", visible=False)
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.12)
+    axes[0].set_ylabel("time (s)")
+    fig.suptitle("Time per data set, 64 processes x 2 cores, progress thread on",
+                 color=INK, fontsize=10)
+    fig.text(0.01, 0.01, "* FAISS: the README's time to beat, 128 processes, single precision,"
+             " no hidden communication", color=INK2, fontsize=7)
+    save(fig, "fig_datasets.png", outdir)
+
+
+def fig_scaling(rows, outdir, md):
+    base = dict(data="personal", mode="both", thread=1, cpus=2)
+    ps = sorted({r["p"] for r in pick(rows, **base)})
+    md.append("## Personal data set as p grows (2 cores per process, thread on)\n")
+    md.append("| p | Part 1 (s) | Part 2 (s) | Part 3 (s) | speedup P1 vs p=%s | efficiency P1 |"
+              % (ps[0] if ps else "?"))
+    md.append("|---|---|---|---|---|---|")
+    t1_first = med(pick(rows, part=1, p=ps[0], **base))[0] if ps else None
+    for p in ps:
+        t = {pt: med(pick(rows, part=pt, p=p, **base))[0] for pt in (1, 2, 3)}
+        sp = t1_first / t[1] if t1_first and t[1] else None
+        ef = sp / (p / ps[0]) if sp else None
+        md.append("| %d | %s | %s | %s | %s | %s |" % (p, fmt(t[1]), fmt(t[2]), fmt(t[3]),
+                                                       fmt(sp), fmt(ef)))
+    md.append("")
+    if len(ps) < 2:
+        print("skip fig_scaling: fewer than 2 values of p"); return
+    fig, ax = plt.subplots(figsize=(4.6, 3.2))
+    for pt in (1, 2, 3):
+        xs, ys = [], []
+        for p in ps:
+            t = med(pick(rows, part=pt, p=p, **base))[0]
+            if t is not None:
+                xs.append(p); ys.append(t)
+        if xs:
+            ax.plot(xs, ys, color=PART_COLOR[pt], linewidth=2, marker="o", markersize=6,
+                    markeredgecolor="white", markeredgewidth=1.5, label="Part %d" % pt)
+    if t1_first:
+        ax.plot(ps, [t1_first * ps[0] / p for p in ps], color=INK2, linestyle="--",
+                linewidth=1, label="ideal (Part 1, 1/p)")
+    ax.set_xscale("log", base=2); ax.set_yscale("log")
+    ax.set_xticks(ps, [str(p) for p in ps]); ax.minorticks_off()
+    ax.set_xlim(ps[0] / 1.3, ps[-1] * 1.6)
+    nice_log_y(ax)
+    ax.set_xlabel("processes p (2 cores each)"); ax.set_ylabel("time (s)")
+    ax.set_title("Personal data set: time as p grows")
+    ax.legend(loc="lower left", fontsize=8)
+    save(fig, "fig_scaling.png", outdir)
+
+
+def fig_hiding(rows, outdir, md):
+    configs = [("64 x 2, thread on", dict(p=64, cpus=2, thread=1)),
+               ("64 x 2, thread off", dict(p=64, cpus=2, thread=0)),
+               ("128 x 1, no thread", dict(p=128, cpus=1, thread=0))]
+    md.append("## Part 1, personal: how much communication is hidden\n")
+    md.append("T_comp: computation only; T_comm: communication only; T_both: the real run.\n"
+              "hidden = (T_comp + T_comm - T_both) / T_comm;  "
+              "hidden (wait) = 1 - (time in MPI_Waitall of the real run) / T_comm.\n")
+    md.append("| configuration | T_comp (s) | T_comm (s) | T_both (s) | wait in T_both (s) | hidden | hidden (wait) |")
+    md.append("|---|---|---|---|---|---|---|")
+    data = []
+    for name, c in configs:
+        b = dict(data="personal", part=1, **c)
+        tc = med(pick(rows, mode="comp", **b))[0]
+        if tc is None and c["thread"] == 0:
+            # computation only sends nothing, so the thread does not matter:
+            # use the thread-on run on the same cores
+            tc = med(pick(rows, mode="comp", **dict(b, thread=1)))[0]
+        tm = med(pick(rows, mode="comm", **b))[0]
+        tb = med(pick(rows, mode="both", **b))[0]
+        wb = med(pick(rows, mode="both", **b), "wait")[0]
+        h = (tc + tm - tb) / tm if None not in (tc, tm, tb) and tm > 0 else None
+        hw = 1 - wb / tm if None not in (wb, tm) and tm > 0 else None
+        md.append("| %s | %s | %s | %s | %s | %s | %s |" % (
+            name, fmt(tc), fmt(tm), fmt(tb), fmt(wb),
+            "–" if h is None else "%.0f%%" % (100 * h),
+            "–" if hw is None else "%.0f%%" % (100 * hw)))
+        data.append((name, tc, tm, tb, h))
+    md.append("")
+    data = [x for x in data if any(v is not None for v in x[1:4])]
+    if not data:
+        print("skip fig_hiding: no Part 1 personal runs at p = 64 / 128"); return
+    fig, ax = plt.subplots(figsize=(5.6, 3.2))
+    labels = ["computation only", "communication only", "both (real run)"]
+    w = 0.26
+    for i, (name, tc, tm, tb, h) in enumerate(data):
+        for j, v in enumerate((tc, tm, tb)):
+            if v is None:
+                continue
+            x = i + (j - 1) * w
+            ax.bar(x, v, width=w - 0.02, color=PART_COLOR[j + 1], edgecolor="white",
+                   linewidth=2, label=labels[j] if i == 0 else None)
+            ax.annotate("%.3g" % v, (x, v), xytext=(0, 2), textcoords="offset points",
+                        ha="center", va="bottom", fontsize=7, color=INK)
+        if h is not None:
+            ax.annotate("hidden %.0f%%" % (100 * h), (i, 0), xytext=(0, -26),
+                        textcoords="offset points", ha="center", fontsize=8, color=INK)
+    ax.set_xticks(range(len(data)), [d[0] for d in data])
+    ax.grid(axis="x", visible=False)
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
+    ax.set_ylabel("time (s)")
+    ax.set_title("Part 1, personal data set, 128 cores three ways")
+    ax.legend(fontsize=8, loc="upper right")
+    save(fig, "fig_hiding.png", outdir)
+
+
+def fig_variability(rows, outdir, md):
+    rs = pick(rows, data="personal", part=3, p=64, mode="both", thread=1, cpus=2)
+    v = [r["total"] for r in rs]
+    md.append("## Part 3, personal, 64 x 2: the same run repeated\n")
+    if len(v) < 2:
+        md.append("(fewer than 2 runs yet)\n"); print("skip fig_variability"); return
+    m, s = statistics.mean(v), statistics.stdev(v)
+    md.append("| runs | mean (s) | std (s) | min (s) | max (s) | (max-min)/min |")
+    md.append("|---|---|---|---|---|---|")
+    md.append("| %d | %.2f | %.2f | %.2f | %.2f | %.0f%% |\n" % (
+        len(v), m, s, min(v), max(v), 100 * (max(v) - min(v)) / min(v)))
+    fig, ax = plt.subplots(figsize=(4.2, 2.6))
+    xs = list(range(1, len(v) + 1))
+    ax.plot(xs, v, linestyle="none", marker="o", markersize=8, color=PART_COLOR[3],
+            markeredgecolor="white", markeredgewidth=1.5)
+    ax.axhline(statistics.median(v), color=INK2, linestyle="--", linewidth=1)
+    ax.annotate("median %.2f s" % statistics.median(v), (xs[-1] + 0.5, statistics.median(v)),
+                xytext=(0, 3), textcoords="offset points", ha="center", va="bottom",
+                fontsize=7, color=INK2)
+    for x, y, r in zip(xs, v, rs):
+        ax.annotate("job %s.%s" % (r["job"], r["step"]), (x, y), xytext=(0, 7),
+                    textcoords="offset points", ha="center", fontsize=6, color=INK2)
+    ax.set_xticks(xs, ["run %d" % x for x in xs]); ax.set_xlim(0.5, len(v) + 1.5)
+    ax.grid(axis="x", visible=False)
+    lo, hi = min(v), max(v); pad = max(0.1 * (hi - lo), 0.05 * hi)
+    ax.set_ylim(lo - pad, hi + 2 * pad)
+    ax.set_ylabel("time (s)  [axis does not start at 0]")
+    ax.set_title("Part 3, personal, 64 x 2: %d identical runs" % len(v))
+    save(fig, "fig_variability.png", outdir)
+
+
+def fig_memory(rows, outdir, md):
+    md.append("## Memory per process (MaxRSS from sacct, MB)\n")
+    md.append("| data | p | Part 1 | Part 2 | Part 3 |")
+    md.append("|---|---|---|---|---|")
+    keys = sorted({(r["data"], r["p"]) for r in rows
+                   if r["mode"] == "both" and r["maxrss_mb"] is not None},
+                  key=lambda k: (DATASETS.index(k[0]) if k[0] in DATASETS else 9, k[1]))
+    for d, p in keys:
+        t = {pt: med(pick(rows, data=d, p=p, part=pt, mode="both"), "maxrss_mb")[0]
+             for pt in (1, 2, 3)}
+        md.append("| %s | %d | %s | %s | %s |" % (d, p, fmt(t[1], 0), fmt(t[2], 0), fmt(t[3], 0)))
+    md.append("\nNote: sacct samples memory every few seconds; very short steps can show too little.\n")
+    base = dict(data="personal", mode="both", thread=1, cpus=2)
+    ps = sorted({r["p"] for r in pick(rows, **base) if r["maxrss_mb"] is not None})
+    if len(ps) < 2:
+        print("skip fig_memory: MaxRSS for fewer than 2 values of p"); return
+    fig, ax = plt.subplots(figsize=(4.6, 3.2))
+    for pt in (1, 2, 3):
+        xs, ys = [], []
+        for p in ps:
+            m = med(pick(rows, part=pt, p=p, **base), "maxrss_mb")[0]
+            if m is not None:
+                xs.append(p); ys.append(m)
+        if xs:
+            ax.plot(xs, ys, color=PART_COLOR[pt], linewidth=2, marker="o", markersize=6,
+                    markeredgecolor="white", markeredgewidth=1.5, label="Part %d" % pt)
+    ax.set_xscale("log", base=2); ax.set_yscale("log")
+    ax.set_xticks(ps, [str(p) for p in ps]); ax.minorticks_off()
+    ax.set_xlim(ps[0] / 1.3, ps[-1] * 1.6)
+    nice_log_y(ax)
+    ax.set_xlabel("processes p"); ax.set_ylabel("MaxRSS per process (MB)")
+    ax.set_title("Personal data set: memory per process")
+    ax.legend(loc="lower left", fontsize=8)
+    save(fig, "fig_memory.png", outdir)
+
+
+def main():
+    path = sys.argv[1] if len(sys.argv) > 1 else "times.csv"
+    outdir = sys.argv[2] if len(sys.argv) > 2 else "plots"
+    os.makedirs(outdir, exist_ok=True)
+    rows = load(path)
+    print("%s: %d runs" % (path, len(rows)))
+    md = ["# Tables (from %s, %d runs; medians when a case ran more than once)\n"
+          % (os.path.basename(path), len(rows))]
+    for f in (fig_datasets, fig_scaling, fig_hiding, fig_variability, fig_memory):
+        f(rows, outdir, md)
+    with open(os.path.join(outdir, "tables.md"), "w") as f:
+        f.write("\n".join(md) + "\n")
+    print("wrote", os.path.join(outdir, "tables.md"))
+
+
+if __name__ == "__main__":
+    main()
