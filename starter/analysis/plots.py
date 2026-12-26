@@ -81,6 +81,18 @@ def save(fig, name, outdir):
 
 # ---------------------------------------------------------------- figures
 
+def same_job(rows, **kw):
+    """The runs of ONE job for this case: the latest job that ran all three
+    parts (so their ratios compare like with like), else every run."""
+    rs = pick(rows, **kw)
+    full = [j for j in {r["job"] for r in rs}
+            if {r["part"] for r in rs if r["job"] == j} >= {1, 2, 3}]
+    if full:
+        j = max(full, key=int)
+        return [r for r in rs if r["job"] == j]
+    return rs
+
+
 def fig_datasets(allrows, outdir, md):
     """For each data set, the tile size BS that gave the shorter Part 1 (or,
     with no Part 1, any part) at 64 x 2: the table before/after shows both."""
@@ -90,23 +102,25 @@ def fig_datasets(allrows, outdir, md):
     for d in present:
         best = None
         for b in sorted({r["bs"] for r in pick(allrows, data=d, **base)}):
-            rs = pick(allrows, data=d, bs=b, **base)
+            rs = same_job(allrows, data=d, bs=b, **base)
             t = med(pick(rs, part=1))[0] or med(rs)[0]
             if best is None or t < best[0]:
                 best = (t, b, rs)
         src[d], bsof[d] = best[2], best[1]
     rows = None
     md.append("## Time per data set and part (64 processes x 2 cores, thread on)\n")
-    md.append("Each data set with the tile size BS that was faster for it (both are in the next table).\n")
-    md.append("| data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |")
-    md.append("|---|---|---|---|---|---|---|")
+    md.append("Each data set with the tile size BS that was faster for it (both are in the next table); "
+              "the three parts of a row come from the same job.\n")
+    md.append("| data | job | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |")
+    md.append("|---|---|---|---|---|---|---|---|")
     for d in present:
         t = {pt: med(pick(src[d], data=d, part=pt, **base))[0] for pt in (1, 2, 3)}
         r2 = t[1] / t[2] if t[1] and t[2] else None
         r3 = t[1] / t[3] if t[1] and t[3] else None
         mark = " (BS %d)" % bsof[d]
-        md.append("| %s%s | %s | %s | %s | %s | %s | %s |" % (
-            d, mark, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
+        jobs = ", ".join(sorted({r["job"] for r in src[d]}))
+        md.append("| %s%s | %s | %s | %s | %s | %s | %s | %s |" % (
+            d, mark, jobs, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
     md.append("")
     if not present:
         print("skip fig_datasets: no 64 x 2 runs yet"); return
@@ -291,8 +305,8 @@ def table_before_after(allrows, std, md):
                    if r["bs"] == std and all(r.get(k) == v for k, v in base.items())},
                   key=lambda k: (DATASETS.index(k[0]) if k[0] in DATASETS else 9, k[1], k[2]))
     for d, p, pt in keys:
-        a = med(pick(allrows, data=d, p=p, part=pt, bs=512, **base))[0]
-        b = med(pick(allrows, data=d, p=p, part=pt, bs=std, **base))[0]
+        a = med(pick(same_job(allrows, data=d, p=p, bs=512, **base), part=pt))[0]
+        b = med(pick(same_job(allrows, data=d, p=p, bs=std, **base), part=pt))[0]
         md.append("| %s | %d | %d | %s | %s | %s |" % (
             d, p, pt, fmt(a), fmt(b), "–" if not (a and b) else "%.2fx" % (a / b)))
     md.append("")
