@@ -23,5 +23,7 @@ for part in 1 2 3; do
 done
 export MPIR_CVAR_ASYNC_PROGRESS=0                       # and once without the thread
 srun ./knn personal 3 -a $AEM -n 5003 -v -o none
-echo "---- summary (expect 7 x PASS, 0 x FAIL):"
-grep -c PASS $SLURM_JOB_NAME-$SLURM_JOB_ID.out; grep -c FAIL $SLURM_JOB_NAME-$SLURM_JOB_ID.out
+OUT=$SLURM_JOB_NAME-$SLURM_JOB_ID.out          # count only the result lines
+echo "---- result lines: passed / failed (expect 6 / 0)"
+grep -E "verify against|^tolerance" $OUT | grep -c PASS
+grep -E "verify against|^tolerance" $OUT | grep -c FAIL

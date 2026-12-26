@@ -14,7 +14,8 @@ a (job, step) seen again is replaced.  Only the standard library.
 import argparse, csv, re, sys
 
 COLS = ["job", "step", "data", "part", "p", "thread", "total",
-        "mode", "compute", "wait", "reduce", "cpus_per_task", "maxrss_mb"]
+        "mode", "compute", "wait", "reduce", "bs", "cpus_per_task", "maxrss_mb"]
+CSV_COLS = COLS[:12]      # what knn prints (older runs: 11, without bs = 512)
 
 # sacct line:  2828024.3   64   128   00:00:41   51234K   COMPLETED
 SACCT = re.compile(r"^(\d+)\.(\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+\S+")
@@ -50,7 +51,8 @@ def main():
                     v = line.split(",")[1:]
                     if len(v) < 11 or v[0] == "-":
                         continue          # not run under Slurm: no job, no record
-                    r = dict(zip(COLS, v))
+                    r = dict(zip(CSV_COLS, v))
+                    r.setdefault("bs", "512")      # runs before bs was printed
                     rows[(r["job"], r["step"])] = r
                 m = SACCT.match(line)
                 if m:
@@ -66,6 +68,8 @@ def main():
         w = csv.DictWriter(f, fieldnames=COLS, extrasaction="ignore")
         w.writeheader()
         for r in out:
+            if not r.get("bs"):
+                r["bs"] = "512"
             w.writerow({c: r.get(c, "") for c in COLS})
     print("%s: %d runs" % (a.out, len(out)), file=sys.stderr)
 

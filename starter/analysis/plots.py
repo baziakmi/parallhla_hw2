@@ -39,6 +39,7 @@ def load(path):
             for k in ("total", "compute", "wait", "reduce"):
                 r[k] = float(r[k]) if r.get(k) not in (None, "") else None
             r["maxrss_mb"] = float(r["maxrss_mb"]) if r.get("maxrss_mb") else None
+            r["bs"] = int(r.get("bs") or 512)
             c = r.get("cpus_per_task")
             r["cpus"] = int(c) if c else (1 if r["p"] == 128 else 2)
             rows.append(r)
@@ -169,34 +170,41 @@ def fig_hiding(rows, outdir, md):
     configs = [("64 x 2, thread on", dict(p=64, cpus=2, thread=1)),
                ("64 x 2, thread off", dict(p=64, cpus=2, thread=0)),
                ("128 x 1, no thread", dict(p=128, cpus=1, thread=0))]
-    md.append("## Part 1, personal: how much communication is hidden\n")
-    md.append("T_comp: computation only; T_comm: communication only; T_both: the real run.\n"
-              "hidden = (T_comp + T_comm - T_both) / T_comm;  "
-              "hidden (wait) = 1 - (time in MPI_Waitall of the real run) / T_comm.\n")
-    md.append("| configuration | T_comp (s) | T_comm (s) | T_both (s) | wait in T_both (s) | hidden | hidden (wait) |")
-    md.append("|---|---|---|---|---|---|---|")
-    data = []
-    for name, c in configs:
-        b = dict(data="personal", part=1, **c)
-        tc = med(pick(rows, mode="comp", **b))[0]
-        if tc is None and c["thread"] == 0:
-            # computation only sends nothing, so the thread does not matter:
-            # use the thread-on run on the same cores
-            tc = med(pick(rows, mode="comp", **dict(b, thread=1)))[0]
-        tm = med(pick(rows, mode="comm", **b))[0]
-        tb = med(pick(rows, mode="both", **b))[0]
-        wb = med(pick(rows, mode="both", **b), "wait")[0]
-        h = (tc + tm - tb) / tm if None not in (tc, tm, tb) and tm > 0 else None
-        hw = 1 - wb / tm if None not in (wb, tm) and tm > 0 else None
-        md.append("| %s | %s | %s | %s | %s | %s | %s |" % (
-            name, fmt(tc), fmt(tm), fmt(tb), fmt(wb),
-            "–" if h is None else "%.0f%%" % (100 * h),
-            "–" if hw is None else "%.0f%%" % (100 * hw)))
-        data.append((name, tc, tm, tb, h))
+    md.append("## Part 1: how much communication is hidden\n")
+    md.append("T_comp: computation only (no messages); T_comm: communication only "
+              "(no computation); T_both: the real run.  hidden = (T_comp + T_comm - T_both) / T_comm.\n"
+              "The wait column is the time in MPI_Wait of the real run (max over processes): it also "
+              "holds waiting for a slower neighbour, so it is not the transfer time alone.  When T_comm "
+              "is ~1% of T_both, run-to-run noise is as large as T_comm and the percentage means little.\n")
+    md.append("| data | configuration | T_comp (s) | T_comm (s) | T_both (s) | T_comm / T_both | wait in T_both (s) | hidden |")
+    md.append("|---|---|---|---|---|---|---|---|")
+    plotted = None
+    for d in DATASETS:
+        data = []
+        for name, c in configs:
+            b = dict(data=d, part=1, **c)
+            tc = med(pick(rows, mode="comp", **b))[0]
+            if tc is None and c["thread"] == 0 and c["cpus"] == 2:
+                # computation only sends nothing, so the thread does not matter:
+                # use the thread-on run on the same cores
+                tc = med(pick(rows, mode="comp", **dict(b, thread=1)))[0]
+            tm = med(pick(rows, mode="comm", **b))[0]
+            tb = med(pick(rows, mode="both", **b))[0]
+            wb = med(pick(rows, mode="both", **b), "wait")[0]
+            if tm is None and tc is None:
+                continue
+            h = (tc + tm - tb) / tm if None not in (tc, tm, tb) and tm > 0 else None
+            md.append("| %s | %s | %s | %s | %s | %s | %s | %s |" % (
+                d, name, fmt(tc), fmt(tm), fmt(tb),
+                "–" if None in (tm, tb) else "%.1f%%" % (100 * tm / tb), fmt(wb),
+                "–" if h is None else "%.0f%%" % (100 * h)))
+            data.append((name, tc, tm, tb, h))
+        if data and plotted is None:
+            plotted = (d, data)
     md.append("")
-    data = [x for x in data if any(v is not None for v in x[1:4])]
-    if not data:
-        print("skip fig_hiding: no Part 1 personal runs at p = 64 / 128"); return
+    if plotted is None:
+        print("skip fig_hiding: no Part 1 comp/comm runs"); return
+    d, data = plotted
     fig, ax = plt.subplots(figsize=(5.6, 3.2))
     labels = ["computation only", "communication only", "both (real run)"]
     w = 0.26
@@ -209,16 +217,42 @@ def fig_hiding(rows, outdir, md):
                    linewidth=2, label=labels[j] if i == 0 else None)
             ax.annotate("%.3g" % v, (x, v), xytext=(0, 2), textcoords="offset points",
                         ha="center", va="bottom", fontsize=7, color=INK)
-        if h is not None:
-            ax.annotate("hidden %.0f%%" % (100 * h), (i, 0), xytext=(0, -26),
-                        textcoords="offset points", ha="center", fontsize=8, color=INK)
-    ax.set_xticks(range(len(data)), [d[0] for d in data])
+    ax.set_xticks(range(len(data)), [x[0] for x in data])
     ax.grid(axis="x", visible=False)
     ax.set_ylim(0, ax.get_ylim()[1] * 1.15)
     ax.set_ylabel("time (s)")
-    ax.set_title("Part 1, personal data set, 128 cores three ways")
+    ax.set_title("Part 1, %s, 128 cores three ways" % d)
     ax.legend(fontsize=8, loc="upper right")
     save(fig, "fig_hiding.png", outdir)
+
+
+def fig_tiles(rows, outdir, md):
+    rs = pick(rows, data="personal", part=1, p=64, mode="both", thread=1, cpus=2)
+    bss = sorted({r["bs"] for r in rs})
+    if len(bss) < 2:
+        print("skip fig_tiles: one tile size only"); return
+    md.append("## Tile size BS, Part 1, personal, 64 x 2, thread on\n")
+    md.append("The tile of distances G is m_c x BS doubles per process (m_c = 8192 here).\n")
+    md.append("| BS | G tile (MB) | total (s) | compute (s) | runs |")
+    md.append("|---|---|---|---|---|")
+    xs, ys = [], []
+    for b in bss:
+        t, nrun = med(pick(rs, bs=b))
+        c = med(pick(rs, bs=b), "compute")[0]
+        md.append("| %d | %.1f | %s | %s | %d |" % (b, 8192 * b * 8 / 1e6, fmt(t), fmt(c), nrun))
+        xs.append(b); ys.append(t)
+    md.append("")
+    fig, ax = plt.subplots(figsize=(4.2, 2.8))
+    ax.plot(xs, ys, color=PART_COLOR[1], linewidth=2, marker="o", markersize=6,
+            markeredgecolor="white", markeredgewidth=1.5)
+    for x, y in zip(xs, ys):
+        ax.annotate("%.1f" % y, (x, y), xytext=(0, 6), textcoords="offset points",
+                    ha="center", fontsize=7, color=INK)
+    ax.set_xscale("log", base=2); ax.set_xticks(xs, [str(x) for x in xs]); ax.minorticks_off()
+    ax.set_ylim(0, max(ys) * 1.2)
+    ax.set_xlabel("tile size BS (queries per dgemm)"); ax.set_ylabel("time (s)")
+    ax.set_title("Part 1, personal, 64 x 2: tile size")
+    save(fig, "fig_tiles.png", outdir)
 
 
 def fig_variability(rows, outdir, md):
@@ -292,12 +326,14 @@ def main():
     path = sys.argv[1] if len(sys.argv) > 1 else "times.csv"
     outdir = sys.argv[2] if len(sys.argv) > 2 else "plots"
     os.makedirs(outdir, exist_ok=True)
-    rows = load(path)
-    print("%s: %d runs" % (path, len(rows)))
+    allrows = load(path)
+    rows = [r for r in allrows if r["bs"] == 512]          # the standard runs
+    print("%s: %d runs (%d with the standard tile, BS = 512)" % (path, len(allrows), len(rows)))
     md = ["# Tables (from %s, %d runs; medians when a case ran more than once)\n"
-          % (os.path.basename(path), len(rows))]
+          % (os.path.basename(path), len(allrows))]
     for f in (fig_datasets, fig_scaling, fig_hiding, fig_variability, fig_memory):
         f(rows, outdir, md)
+    fig_tiles(allrows, outdir, md)
     with open(os.path.join(outdir, "tables.md"), "w") as f:
         f.write("\n".join(md) + "\n")
     print("wrote", os.path.join(outdir, "tables.md"))
