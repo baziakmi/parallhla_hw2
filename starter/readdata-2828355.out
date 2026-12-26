@@ -1,0 +1,12 @@
+job 2828355 on cn38
+/mnt/apps/share/pds-data/mnist.mat: n = 70000 points in d = 784 dimensions, 16 processes, 4375 points each
+  sum of all coordinates 1832221745; process 0: point 0 starts (0, 0, ...)
+personal: n = 524288 points in d = 64 dimensions, 16 processes, 32768 points each
+  sum of all coordinates 16776808.01; process 0: point 0 starts (0.826002, 0.133673, ...)
+  wrote /scratch/m/mpaziako/knn-format-test.mat (format only)
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2828355                       32   00:00:06               RUNNING 
+2828355.bat+        1         32   00:00:06               RUNNING 
+2828355.0          16         32   00:00:02      3076K  COMPLETED 
+2828355.1          16         32   00:00:02      3080K  COMPLETED 

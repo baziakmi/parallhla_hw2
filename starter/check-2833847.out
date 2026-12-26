@@ -1,0 +1,38 @@
+job 2833847 on cn33
+mnist: 2000 points in 784 dimensions, k = 10
+  ref  slow brute force: 3.20 s
+  (a)  update_knn, one call:  0.149 s
+  (a)  max |d2 - ref2| = 0   max |d2 - true d2 of idx| = 0   bad idx = 0   unsorted = 0   PASS
+  (b)  update_knn, 3 blocks:  0.541 s
+  (b)  max |d2 - ref2| = 0   max |d2 - true d2 of idx| = 0   bad idx = 0   unsorted = 0   PASS
+tolerance 5.43e-06: ALL PASS
+personal: 2000 points in 64 dimensions, k = 10
+  ref  slow brute force: 0.52 s
+  (a)  update_knn, one call:  0.025 s
+  (a)  max |d2 - ref2| = 4.35e-14   max |d2 - true d2 of idx| = 4.35e-14   bad idx = 0   unsorted = 0   PASS
+  (b)  update_knn, 3 blocks:  0.051 s
+  (b)  max |d2 - ref2| = 4.35e-14   max |d2 - true d2 of idx| = 4.35e-14   bad idx = 0   unsorted = 0   PASS
+tolerance 9.14e-13: ALL PASS
+knn: job 2833847 step 2: personal, n = 5003, d = 64, k = 10, part 1, p = 8, thread 1, mode both, BS = 512
+knn: memory per process ~ 3.6 MB (Q 0.3, 2 buffers 0.6, G 2.6, k-best 0.1)
+knn: total 0.021 s   compute max 0.020 avg 0.019   wait max 0.000 avg 0.000   reduce/return max 0.000
+TEST,2833847,2,personal,1,8,1,0.021,both,0.020,0.000,0.000
+knn: verify against serial: max |d2 - d2_serial| = 2.04e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
+knn: job 2833847 step 3: personal, n = 5003, d = 64, k = 10, part 2, p = 8, thread 1, mode both, BS = 512
+knn: memory per process ~ 4.5 MB (Q 0.3, 2 buffers 0.6, G 2.6, k-best 1.0)
+knn: total 0.022 s   compute max 0.019 avg 0.017   wait max 0.000 avg 0.000   reduce/return max 0.006
+TEST,2833847,3,personal,2,8,1,0.022,both,0.019,0.000,0.006
+knn: verify against serial: max |d2 - d2_serial| = 2.31e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
+knn: job 2833847 step 4: personal, n = 5003, d = 64, k = 10, part 3, p = 8, thread 1, mode both, BS = 512
+knn: memory per process ~ 4.0 MB (Q 0.3, 2 buffers 0.6, G 2.6, k-best 0.5)
+knn: total 0.022 s   compute max 0.020 avg 0.018   wait max 0.002 avg 0.001   reduce/return max 0.004
+TEST,2833847,4,personal,3,8,1,0.022,both,0.020,0.002,0.004
+knn: verify against serial: max |d2 - d2_serial| = 2.31e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
+knn: job 2833847 step 5: personal, n = 5003, d = 64, k = 10, part 3, p = 8, thread 0, mode both, BS = 512
+knn: memory per process ~ 4.0 MB (Q 0.3, 2 buffers 0.6, G 2.6, k-best 0.5)
+knn: total 0.021 s   compute max 0.019 avg 0.017   wait max 0.001 avg 0.001   reduce/return max 0.004
+TEST,2833847,5,personal,3,8,0,0.021,both,0.019,0.001,0.004
+knn: verify against serial: max |d2 - d2_serial| = 2.31e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
+---- summary (expect 7 x PASS, 0 x FAIL):
+11
+1

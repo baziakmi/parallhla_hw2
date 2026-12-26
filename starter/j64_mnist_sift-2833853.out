@@ -1,0 +1,37 @@
+job 2833853 on cn48
+knn: job 2833853 step 0: mnist, n = 70000, d = 784, k = 10, part 1, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 25.3 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 0.2)
+knn: total 4.580 s   compute max 4.574 avg 4.465   wait max 0.089 avg 0.006   reduce/return max 0.000
+CSV,2833853,0,mnist,1,64,1,4.580,both,4.574,0.089,0.000
+knn: job 2833853 step 1: mnist, n = 70000, d = 784, k = 10, part 2, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 36.6 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 11.5)
+knn: total 2.522 s   compute max 2.474 avg 2.385   wait max 0.025 avg 0.002   reduce/return max 0.203
+CSV,2833853,1,mnist,2,64,1,2.522,both,2.474,0.025,0.203
+knn: job 2833853 step 2: mnist, n = 70000, d = 784, k = 10, part 3, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 26.0 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 0.9)
+knn: total 2.502 s   compute max 2.476 avg 2.393   wait max 0.110 avg 0.023   reduce/return max 0.153
+CSV,2833853,2,mnist,3,64,1,2.502,both,2.476,0.110,0.153
+knn: wrote /scratch/m/mpaziako/knn-mnist.mat
+knn: job 2833853 step 3: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 285.674 s   compute max 285.652 avg 275.756   wait max 22.476 avg 2.120   reduce/return max 0.000
+CSV,2833853,3,sift1m,1,64,1,285.674,both,285.652,22.476,0.000
+knn: job 2833853 step 4: sift1m, n = 1000000, d = 128, k = 10, part 2, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 277.2 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 165.0)
+knn: total 149.942 s   compute max 149.170 avg 144.303   wait max 6.132 avg 0.213   reduce/return max 11.232
+CSV,2833853,4,sift1m,2,64,1,149.942,both,149.170,6.132,11.232
+knn: job 2833853 step 5: sift1m, n = 1000000, d = 128, k = 10, part 3, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 124.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 12.5)
+knn: total 149.782 s   compute max 149.561 avg 144.634   wait max 9.672 avg 0.589   reduce/return max 10.458
+CSV,2833853,5,sift1m,3,64,1,149.782,both,149.561,9.672,10.458
+knn: wrote /scratch/m/mpaziako/knn-sift1m.mat
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2833853                      128   00:10:26               RUNNING 
+2833853.bat+        1        128   00:10:26               RUNNING 
+2833853.0          64        128   00:00:09      3080K  COMPLETED 
+2833853.1          64        128   00:00:06      3076K  COMPLETED 
+2833853.2          64        128   00:00:07      3076K  COMPLETED 
+2833853.3          64        128   00:04:51    151088K  COMPLETED 
+2833853.4          64        128   00:02:35    307372K  COMPLETED 
+2833853.5          64        128   00:02:35    158484K  COMPLETED 

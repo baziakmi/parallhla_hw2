@@ -1,0 +1,11 @@
+job 2834817 on cn32
+knn: job 2834817 step 0: gist1m, n = 1000000, d = 960, k = 10, part 3, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 436.8 MB (Q 120.0, 2 buffers 240.0, G 64.0, k-best 12.5)
+knn: total 513.344 s   compute max 513.110 avg 500.892   wait max 10.451 avg 2.160   reduce/return max 16.463
+CSV,2834817,0,gist1m,3,64,1,513.344,both,513.110,10.451,16.463
+knn: wrote /scratch/m/mpaziako/knn-gist1m.mat
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2834817                      128   00:08:44               RUNNING 
+2834817.bat+        1        128   00:08:44               RUNNING 
+2834817.0          64        128   00:08:42    464084K  COMPLETED 

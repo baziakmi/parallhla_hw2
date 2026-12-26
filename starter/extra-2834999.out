@@ -1,0 +1,25 @@
+job 2834999 on cn32
+knn: job 2834999 step 0: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 1, mode comm, BS = 512
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 2.875 s   compute max 0.000 avg 0.000   wait max 2.866 avg 2.760   reduce/return max 0.000
+CSV,2834999,0,sift1m,1,64,1,2.875,comm,0.000,2.866,0.000,512
+knn: job 2834999 step 1: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 1, mode comp, BS = 512
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 175.015 s   compute max 175.006 avg 173.327   wait max 0.000 avg 0.000   reduce/return max 0.000
+CSV,2834999,1,sift1m,1,64,1,175.015,comp,175.006,0.000,0.000,512
+knn: job 2834999 step 2: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 0, mode both, BS = 512
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 163.308 s   compute max 162.319 avg 160.888   wait max 3.604 avg 2.258   reduce/return max 0.000
+CSV,2834999,2,sift1m,1,64,0,163.308,both,162.319,3.604,0.000,512
+knn: job 2834999 step 3: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 0, mode comm, BS = 512
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 2.845 s   compute max 0.000 avg 0.000   wait max 2.835 avg 2.736   reduce/return max 0.000
+CSV,2834999,3,sift1m,1,64,0,2.845,comm,0.000,2.835,0.000,512
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2834999                      128   00:06:04               RUNNING 
+2834999.bat+        1        128   00:06:04               RUNNING 
+2834999.0          64        128   00:00:07      3076K  COMPLETED 
+2834999.1          64        128   00:03:00    118240K  COMPLETED 
+2834999.2          64        128   00:02:48    151876K  COMPLETED 
+2834999.3          64        128   00:00:07      3076K  COMPLETED 

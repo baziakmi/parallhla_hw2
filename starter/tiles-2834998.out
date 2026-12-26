@@ -1,0 +1,25 @@
+job 2834998 on cn43
+knn: job 2834998 step 0: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 47.6 MB (Q 4.2, 2 buffers 8.4, G 33.6, k-best 1.3)
+knn: total 83.209 s   compute max 83.201 avg 80.976   wait max 2.256 avg 0.162   reduce/return max 0.000
+CSV,2834998,0,personal,1,64,1,83.209,both,83.201,2.256,0.000,512
+knn: job 2834998 step 1: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode both, BS = 64
+knn: memory per process ~ 18.2 MB (Q 4.2, 2 buffers 8.4, G 4.2, k-best 1.3)
+knn: total 50.025 s   compute max 50.019 avg 40.806   wait max 11.316 avg 5.376   reduce/return max 0.000
+CSV,2834998,1,personal,1,64,1,50.025,both,50.019,11.316,0.000,64
+knn: job 2834998 step 2: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode both, BS = 16
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 35.343 s   compute max 35.336 avg 35.005   wait max 0.031 avg 0.001   reduce/return max 0.000
+CSV,2834998,2,personal,1,64,1,35.343,both,35.336,0.031,0.000,16
+knn: job 2834998 step 3: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode both, BS = 512
+knn: memory per process ~ 47.6 MB (Q 4.2, 2 buffers 8.4, G 33.6, k-best 1.3)
+knn: total 83.009 s   compute max 83.001 avg 80.869   wait max 3.851 avg 0.177   reduce/return max 0.000
+CSV,2834998,3,personal,1,64,1,83.009,both,83.001,3.851,0.000,512
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2834998                      128   00:04:31               RUNNING 
+2834998.bat+        1        128   00:04:31               RUNNING 
+2834998.0          64        128   00:01:27     80032K  COMPLETED 
+2834998.1          64        128   00:00:54     51184K  COMPLETED 
+2834998.2          64        128   00:00:40     47292K  COMPLETED 
+2834998.3          64        128   00:01:27     80192K  COMPLETED 
