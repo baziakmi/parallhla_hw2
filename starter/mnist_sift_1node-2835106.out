@@ -1,0 +1,35 @@
+job 2835106 on cn43
+knn: job 2835106 step 0: mnist, n = 70000, d = 784, k = 10, part 1, p = 64, thread 1, mode both, BS = 512, CB = 1094
+knn: memory per process ~ 25.3 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 0.2)
+knn: total 4.562 s   compute max 4.553 avg 4.477   wait max 0.105 avg 0.005   reduce/return max 0.000
+CSV,2835106,0,mnist,1,64,1,4.562,both,4.553,0.105,0.000,512
+knn: job 2835106 step 1: mnist, n = 70000, d = 784, k = 10, part 2, p = 64, thread 1, mode both, BS = 512, CB = 1094
+knn: memory per process ~ 36.6 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 11.5)
+knn: total 2.495 s   compute max 2.444 avg 2.389   wait max 0.040 avg 0.001   reduce/return max 0.159
+CSV,2835106,1,mnist,2,64,1,2.495,both,2.444,0.040,0.159,512
+knn: job 2835106 step 2: mnist, n = 70000, d = 784, k = 10, part 3, p = 64, thread 1, mode both, BS = 512, CB = 1094
+knn: memory per process ~ 26.0 MB (Q 6.9, 2 buffers 13.7, G 4.5, k-best 0.9)
+knn: total 2.467 s   compute max 2.440 avg 2.387   wait max 0.140 avg 0.020   reduce/return max 0.125
+CSV,2835106,2,mnist,3,64,1,2.467,both,2.440,0.140,0.125,512
+knn: job 2835106 step 3: sift1m, n = 1000000, d = 128, k = 10, part 1, p = 64, thread 1, mode both, BS = 512, CB = 15625
+knn: memory per process ~ 114.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 2.5)
+knn: total 285.749 s   compute max 285.726 avg 275.584   wait max 21.265 avg 2.255   reduce/return max 0.000
+CSV,2835106,3,sift1m,1,64,1,285.749,both,285.726,21.265,0.000,512
+knn: job 2835106 step 4: sift1m, n = 1000000, d = 128, k = 10, part 2, p = 64, thread 1, mode both, BS = 512, CB = 15625
+knn: memory per process ~ 277.2 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 165.0)
+knn: total 150.051 s   compute max 149.299 avg 144.191   wait max 7.135 avg 0.265   reduce/return max 11.925
+CSV,2835106,4,sift1m,2,64,1,150.051,both,149.299,7.135,11.925,512
+knn: job 2835106 step 5: sift1m, n = 1000000, d = 128, k = 10, part 3, p = 64, thread 1, mode both, BS = 512, CB = 15625
+knn: memory per process ~ 124.8 MB (Q 16.0, 2 buffers 32.0, G 64.0, k-best 12.5)
+knn: total 149.969 s   compute max 149.709 avg 144.645   wait max 10.198 avg 0.591   reduce/return max 10.180
+CSV,2835106,5,sift1m,3,64,1,149.969,both,149.709,10.198,10.180,512
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2835106                      128   00:10:25               RUNNING 
+2835106.bat+        1        128   00:10:25               RUNNING 
+2835106.0          64        128   00:00:09      3076K  COMPLETED 
+2835106.1          64        128   00:00:07      3084K  COMPLETED 
+2835106.2          64        128   00:00:06      3076K  COMPLETED 
+2835106.3          64        128   00:04:51    151616K  COMPLETED 
+2835106.4          64        128   00:02:35    306928K  COMPLETED 
+2835106.5          64        128   00:02:34    158436K  COMPLETED 
