@@ -62,16 +62,16 @@ The wait column is the time in MPI_Wait of the real run (max over processes): it
 |---|---|---|---|---|---|
 | 5 | 23.22 | 0.08 | 23.16 | 23.35 | 1% |
 
-## Memory per process (MaxRSS from sacct, MB)
+## Memory per process (MaxRSS from sacct, MB), tile BS = 512
 
 | data | p | Part 1 | Part 2 | Part 3 |
 |---|---|---|---|---|
 | sift1m | 64 | 148 | 300 | 155 |
-| personal | 8 | 263 | 334 | 293 |
-| personal | 16 | 146 | 222 | 161 |
-| personal | 32 | 90 | 167 | 97 |
-| personal | 64 | 64 | 157 | 82 |
-| personal | 128 | 42 | – | – |
+| personal | 8 | 390 | 462 | 420 |
+| personal | 16 | 210 | 286 | 224 |
+| personal | 32 | 122 | 199 | 128 |
+| personal | 64 | 78 | 157 | 82 |
+| personal | 128 | 60 | – | – |
 | gist1m | 64 | – | – | 453 |
 
 Note: sacct samples memory every few seconds; very short steps can show too little.

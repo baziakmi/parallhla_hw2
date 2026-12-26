@@ -348,7 +348,14 @@ def fig_memory(rows, outdir, md):
     # leave those out.  Memory hardly depends on BS (the tile G is 1-33 MB).
     rows = [dict(r, maxrss_mb=r["maxrss_mb"] if (r["maxrss_mb"] or 0) >= 10 else None)
             for r in rows]
-    md.append("## Memory per process (MaxRSS from sacct, MB)\n")
+    # ONE tile size only: the tile G is 33.6 MB at BS 512 and 1 MB at BS 16, so
+    # a median over both would mix two different memory footprints (with two
+    # runs, the "median" is their mean).  BS 512: all its steps were long
+    # enough for Slurm to sample them.
+    if any(r["bs"] == 512 for r in rows):
+        rows = [r for r in rows if r["bs"] == 512]
+    mem_bs = rows[0]["bs"] if rows else 512
+    md.append("## Memory per process (MaxRSS from sacct, MB), tile BS = %d\n" % mem_bs)
     md.append("| data | p | Part 1 | Part 2 | Part 3 |")
     md.append("|---|---|---|---|---|")
     keys = sorted({(r["data"], r["p"]) for r in rows
@@ -378,7 +385,7 @@ def fig_memory(rows, outdir, md):
     ax.set_xlim(ps[0] / 1.3, ps[-1] * 1.6)
     nice_log_y(ax)
     ax.set_xlabel("processes p"); ax.set_ylabel("MaxRSS per process (MB)")
-    ax.set_title("Personal data set: memory per process")
+    ax.set_title("Personal data set: memory per process (BS %d)" % mem_bs)
     ax.legend(loc="lower left", fontsize=8)
     save(fig, "fig_memory.png", outdir)
 
