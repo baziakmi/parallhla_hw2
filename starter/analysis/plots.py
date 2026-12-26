@@ -81,20 +81,30 @@ def save(fig, name, outdir):
 
 # ---------------------------------------------------------------- figures
 
-def fig_datasets(rows, outdir, md, fallback=()):
-    """rows: the standard runs; a data set with none there (gist1m, run once
-    with the first tile) is taken from fallback and marked."""
+def fig_datasets(allrows, outdir, md):
+    """For each data set, the tile size BS that gave the shorter Part 1 (or,
+    with no Part 1, any part) at 64 x 2: the table before/after shows both."""
     base = dict(mode="both", p=64, thread=1, cpus=2)
-    present = [d for d in DATASETS if pick(rows, data=d, **base) or pick(fallback, data=d, **base)]
-    src = {d: rows if pick(rows, data=d, **base) else fallback for d in present}
+    present = [d for d in DATASETS if pick(allrows, data=d, **base)]
+    src, bsof = {}, {}
+    for d in present:
+        best = None
+        for b in sorted({r["bs"] for r in pick(allrows, data=d, **base)}):
+            rs = pick(allrows, data=d, bs=b, **base)
+            t = med(pick(rs, part=1))[0] or med(rs)[0]
+            if best is None or t < best[0]:
+                best = (t, b, rs)
+        src[d], bsof[d] = best[2], best[1]
+    rows = None
     md.append("## Time per data set and part (64 processes x 2 cores, thread on)\n")
+    md.append("Each data set with the tile size BS that was faster for it (both are in the next table).\n")
     md.append("| data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |")
     md.append("|---|---|---|---|---|---|---|")
     for d in present:
         t = {pt: med(pick(src[d], data=d, part=pt, **base))[0] for pt in (1, 2, 3)}
         r2 = t[1] / t[2] if t[1] and t[2] else None
         r3 = t[1] / t[3] if t[1] and t[3] else None
-        mark = "" if src[d] is rows else " (first tile, BS 512)"
+        mark = " (BS %d)" % bsof[d]
         md.append("| %s%s | %s | %s | %s | %s | %s | %s |" % (
             d, mark, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
     md.append("")
@@ -117,7 +127,7 @@ def fig_datasets(rows, outdir, md, fallback=()):
                         textcoords="offset points", ha="center", va="bottom",
                         color=INK, fontsize=8)
             ticks.append(4); names.append("FAISS*")
-        ax.set_title(d if src[d] is rows else d + " (BS 512)")
+        ax.set_title("%s (BS %d)" % (d, bsof[d]))
         ax.set_xticks(ticks, names)
         ax.set_xlim(0.4, len(ticks) + 0.6)
         ax.grid(axis="x", visible=False)
@@ -320,6 +330,10 @@ def fig_variability(rows, outdir, md):
 
 
 def fig_memory(rows, outdir, md):
+    # MaxRSS below 10 MB means Slurm did not sample the step (too short):
+    # leave those out.  Memory hardly depends on BS (the tile G is 1-33 MB).
+    rows = [dict(r, maxrss_mb=r["maxrss_mb"] if (r["maxrss_mb"] or 0) >= 10 else None)
+            for r in rows]
     md.append("## Memory per process (MaxRSS from sacct, MB)\n")
     md.append("| data | p | Part 1 | Part 2 | Part 3 |")
     md.append("|---|---|---|---|---|")
@@ -360,20 +374,33 @@ def main():
     outdir = sys.argv[2] if len(sys.argv) > 2 else "plots"
     os.makedirs(outdir, exist_ok=True)
     allrows = load(path)
+    excl = {}
+    ex_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exclude.csv")
+    if os.path.exists(ex_path):
+        with open(ex_path) as f:
+            excl = {r["job"]: r["reason"] for r in csv.DictReader(f)}
+    dropped = [r for r in allrows if r["job"] in excl]
+    allrows = [r for r in allrows if r["job"] not in excl]
     # the standard runs: the tuned tile (BS 16) once there are such runs,
     # else the first one (BS 512).  A third argument chooses another.
     bss = {r["bs"] for r in allrows}
     std = int(sys.argv[3]) if len(sys.argv) > 3 else (16 if 16 in bss else 512)
     rows = [r for r in allrows if r["bs"] == std]
-    first = [r for r in allrows if r["bs"] == 512]
     print("%s: %d runs, %d with the standard tile BS = %d" % (path, len(allrows), len(rows), std))
     md = ["# Tables (from %s, %d runs; medians when a case ran more than once)\n"
           % (os.path.basename(path), len(allrows)),
-          "Standard runs: tile BS = %d queries.  All figures but the tile ones use them.\n" % std]
-    fig_datasets(rows, outdir, md, fallback=first)
+          "Standard runs: tile BS = %d queries, used for the personal-data figures "
+          "(scaling, hiding, variability).\n" % std]
+    if dropped:
+        md.append("## Runs left out (analysis/exclude.csv)\n")
+        for j in sorted({r["job"] for r in dropped}):
+            md.append("- job %s (%d runs): %s" % (j, sum(r["job"] == j for r in dropped), excl[j]))
+        md.append("")
+    fig_datasets(allrows, outdir, md)
     table_before_after(allrows, std, md)
-    for f in (fig_scaling, fig_hiding, fig_variability, fig_memory):
+    for f in (fig_scaling, fig_hiding, fig_variability):
         f(rows, outdir, md)
+    fig_memory(allrows, outdir, md)
     fig_tiles(allrows, outdir, md)
     with open(os.path.join(outdir, "tables.md"), "w") as f:
         f.write("\n".join(md) + "\n")

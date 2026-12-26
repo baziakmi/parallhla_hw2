@@ -1,0 +1,2 @@
+job,reason
+2833853,"node cn48 ~1.6x slower during this job: sift1m Part 1 took 285.7 s here, 176 s in three runs on other jobs (2834999 cn32, 2835020 x2); repeated on one node in mnist_sift_1node"
