@@ -8,6 +8,8 @@ The README asks for every prompt and every answer of every assistant used.
   (tutor / pair programmer, phase by phase).
 - `files/` -- files I attached to the dialog (e.g. `knnio.h`), since the
   export does not include uploaded files.
+  
+  From Phase 1 on I changed rule 3 of my prompt: Claude wrote the code, and I reviewed it, ran it on Aristotle and checked the results (the checks, the planted bugs, and the mistakes listed above).
 
 ## What the AI got wrong, and how it was caught (see also the report)
 
