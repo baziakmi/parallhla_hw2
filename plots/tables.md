@@ -1,21 +1,17 @@
-# Tables (from times.csv, 74 runs; medians when a case ran more than once)
+# Tables (from times.csv, 80 runs; medians when a case ran more than once)
 
 Standard runs: tile BS = 16 queries, used for the personal-data figures (scaling, hiding, variability).
 
-## Runs left out (analysis/exclude.csv)
-
-- job 2833853 (6 runs): node cn48 ~1.6x slower during this job: sift1m Part 1 took 285.7 s here, 176 s in three runs on other jobs (2834999 cn32, 2835020 x2); repeated on one node in mnist_sift_1node
-
 ## Time per data set and part (64 processes x 2 cores, thread on)
 
-Each data set with the tile size BS that was faster for it (both are in the next table).
+Each data set with the tile size BS that was faster for it (both are in the next table); the three parts of a row come from the same job.
 
-| data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |
-|---|---|---|---|---|---|---|
-| mnist (BS 512) | 4.56 | 2.50 | 2.47 | 1.83 | 1.85 | 1.9 |
-| sift1m (BS 512) | 176.19 | 150.05 | 149.97 | 1.17 | 1.17 | 171.0 |
-| personal (BS 16) | 35.29 | 22.35 | 23.20 | 1.58 | 1.52 | – |
-| gist1m (BS 512) | – | – | 513.34 | – | – | 381.0 |
+| data | job | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |
+|---|---|---|---|---|---|---|---|
+| mnist (BS 512) | 2835106 | 4.56 | 2.50 | 2.47 | 1.83 | 1.85 | 1.9 |
+| sift1m (BS 512) | 2835106 | 285.75 | 150.05 | 149.97 | 1.90 | 1.91 | 171.0 |
+| personal (BS 16) | 2835025 | 35.23 | 22.35 | 23.20 | 1.58 | 1.52 | – |
+| gist1m (BS 512) | 2834817 | – | – | 513.34 | – | – | 381.0 |
 
 ## Before and after the cache-sized tile (BS 16) - 2 cores per process, thread on
 
@@ -24,7 +20,7 @@ Each data set with the tile size BS that was faster for it (both are in the next
 | mnist | 64 | 1 | 4.56 | 6.74 | 0.68x |
 | mnist | 64 | 2 | 2.50 | 3.65 | 0.68x |
 | mnist | 64 | 3 | 2.47 | 3.63 | 0.68x |
-| sift1m | 64 | 1 | 176.19 | 320.03 | 0.55x |
+| sift1m | 64 | 1 | 285.75 | 320.03 | 0.89x |
 | sift1m | 64 | 2 | 150.05 | 180.91 | 0.83x |
 | sift1m | 64 | 3 | 149.97 | 186.50 | 0.80x |
 | personal | 8 | 1 | 385.84 | 350.94 | 1.10x |
@@ -36,7 +32,7 @@ Each data set with the tile size BS that was faster for it (both are in the next
 | personal | 32 | 1 | 115.28 | 94.95 | 1.21x |
 | personal | 32 | 2 | 67.16 | 69.92 | 0.96x |
 | personal | 32 | 3 | 68.59 | 72.66 | 0.94x |
-| personal | 64 | 1 | 83.19 | 35.29 | 2.36x |
+| personal | 64 | 1 | 83.19 | 35.23 | 2.36x |
 | personal | 64 | 2 | 43.85 | 22.35 | 1.96x |
 | personal | 64 | 3 | 43.86 | 23.20 | 1.89x |
 
@@ -70,7 +66,7 @@ The wait column is the time in MPI_Wait of the real run (max over processes): it
 
 | data | p | Part 1 | Part 2 | Part 3 |
 |---|---|---|---|---|
-| sift1m | 64 | 148 | 269 | 125 |
+| sift1m | 64 | 148 | 300 | 155 |
 | personal | 8 | 263 | 334 | 293 |
 | personal | 16 | 146 | 222 | 161 |
 | personal | 32 | 90 | 167 | 97 |
