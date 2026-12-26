@@ -1,0 +1,20 @@
+job 2835027 on cn33
+knn: job 2835027 step 0: personal, n = 524288, d = 64, k = 10, part 1, p = 8, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 113.2 MB (Q 33.6, 2 buffers 67.1, G 1.0, k-best 10.5)
+knn: total 350.943 s   compute max 350.926 avg 349.134   wait max 0.000 avg 0.000   reduce/return max 0.000
+CSV,2835027,0,personal,1,8,1,350.943,both,350.926,0.000,0.000,16
+knn: job 2835027 step 1: personal, n = 524288, d = 64, k = 10, part 2, p = 8, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 207.6 MB (Q 33.6, 2 buffers 67.1, G 1.0, k-best 104.9)
+knn: total 237.241 s   compute max 237.078 avg 209.699   wait max 0.000 avg 0.000   reduce/return max 54.781
+CSV,2835027,1,personal,2,8,1,237.241,both,237.078,0.000,54.781,16
+knn: job 2835027 step 2: personal, n = 524288, d = 64, k = 10, part 3, p = 8, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 155.2 MB (Q 33.6, 2 buffers 67.1, G 1.0, k-best 52.4)
+knn: total 237.103 s   compute max 236.997 avg 212.419   wait max 1.050 avg 0.287   reduce/return max 47.724
+CSV,2835027,2,personal,3,8,1,237.103,both,236.997,1.050,47.724,16
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2835027                       16   00:13:50               RUNNING 
+2835027.bat+        1         16   00:13:50               RUNNING 
+2835027.0           8         16   00:05:52    138868K  COMPLETED 
+2835027.1           8         16   00:03:58    211576K  COMPLETED 
+2835027.2           8         16   00:03:58    169768K  COMPLETED 

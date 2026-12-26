@@ -1,0 +1,71 @@
+job 2835025 on cn43
+knn: job 2835025 step 0: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 35.235 s   compute max 35.227 avg 34.857   wait max 0.030 avg 0.001   reduce/return max 0.000
+CSV,2835025,0,personal,1,64,1,35.235,both,35.227,0.030,0.000,16
+knn: job 2835025 step 1: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode comp, BS = 16, CB = 8192
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 34.782 s   compute max 34.779 avg 34.317   wait max 0.000 avg 0.000   reduce/return max 0.000
+CSV,2835025,1,personal,1,64,1,34.782,comp,34.779,0.000,0.000,16
+knn: job 2835025 step 2: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 1, mode comm, BS = 16, CB = 8192
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 0.981 s   compute max 0.000 avg 0.000   wait max 0.978 avg 0.948   reduce/return max 0.000
+CSV,2835025,2,personal,1,64,1,0.981,comm,0.000,0.978,0.000,16
+knn: job 2835025 step 3: personal, n = 524288, d = 64, k = 10, part 2, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 100.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 86.5)
+knn: total 22.350 s   compute max 21.975 avg 21.002   wait max 0.273 avg 0.005   reduce/return max 1.740
+CSV,2835025,3,personal,2,64,1,22.350,both,21.975,0.273,1.740,16
+knn: job 2835025 step 4: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 23.353 s   compute max 23.252 avg 22.516   wait max 0.546 avg 0.145   reduce/return max 0.969
+CSV,2835025,4,personal,3,64,1,23.353,both,23.252,0.546,0.969,16
+knn: wrote /scratch/m/mpaziako/knn-personal.mat
+knn: job 2835025 step 5: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 23.202 s   compute max 23.102 avg 22.465   wait max 0.570 avg 0.150   reduce/return max 0.897
+CSV,2835025,5,personal,3,64,1,23.202,both,23.102,0.570,0.897,16
+knn: job 2835025 step 6: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 23.174 s   compute max 23.076 avg 22.407   wait max 0.387 avg 0.133   reduce/return max 0.867
+CSV,2835025,6,personal,3,64,1,23.174,both,23.076,0.387,0.867,16
+knn: job 2835025 step 7: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 23.220 s   compute max 23.120 avg 22.451   wait max 0.604 avg 0.138   reduce/return max 0.835
+CSV,2835025,7,personal,3,64,1,23.220,both,23.120,0.604,0.835,16
+knn: job 2835025 step 8: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 23.156 s   compute max 23.055 avg 22.423   wait max 0.603 avg 0.139   reduce/return max 0.832
+CSV,2835025,8,personal,3,64,1,23.156,both,23.055,0.603,0.832,16
+knn: job 2835025 step 9: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode comp, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 21.544 s   compute max 21.539 avg 20.885   wait max 0.000 avg 0.000   reduce/return max 0.000
+CSV,2835025,9,personal,3,64,1,21.544,comp,21.539,0.000,0.000,16
+knn: job 2835025 step 10: personal, n = 524288, d = 64, k = 10, part 3, p = 64, thread 1, mode comm, BS = 16, CB = 8192
+knn: memory per process ~ 20.3 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 6.6)
+knn: total 0.650 s   compute max 0.000 avg 0.000   wait max 0.629 avg 0.577   reduce/return max 0.054
+CSV,2835025,10,personal,3,64,1,0.650,comm,0.000,0.629,0.054,16
+knn: job 2835025 step 11: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 0, mode both, BS = 16, CB = 8192
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 31.527 s   compute max 31.352 avg 31.176   wait max 0.519 avg 0.329   reduce/return max 0.000
+CSV,2835025,11,personal,1,64,0,31.527,both,31.352,0.519,0.000,16
+knn: job 2835025 step 12: personal, n = 524288, d = 64, k = 10, part 1, p = 64, thread 0, mode comm, BS = 16, CB = 8192
+knn: memory per process ~ 15.1 MB (Q 4.2, 2 buffers 8.4, G 1.0, k-best 1.3)
+knn: total 0.964 s   compute max 0.000 avg 0.000   wait max 0.960 avg 0.930   reduce/return max 0.000
+CSV,2835025,12,personal,1,64,0,0.964,comm,0.000,0.960,0.000,16
+JobID          NTasks  AllocCPUS    Elapsed     MaxRSS      State 
+------------ -------- ---------- ---------- ---------- ---------- 
+2835025                      128   00:05:21               RUNNING 
+2835025.bat+        1        128   00:05:21               RUNNING 
+2835025.0          64        128   00:00:39     48028K  COMPLETED 
+2835025.1          64        128   00:00:39     37920K  COMPLETED 
+2835025.2          64        128   00:00:05         3M  COMPLETED 
+2835025.3          64        128   00:00:27      3080K  COMPLETED 
+2835025.4          64        128   00:00:28      3080K  COMPLETED 
+2835025.5          64        128   00:00:28      3080K  COMPLETED 
+2835025.6          64        128   00:00:27      3076K  COMPLETED 
+2835025.7          64        128   00:00:27      3076K  COMPLETED 
+2835025.8          64        128   00:00:27      3076K  COMPLETED 
+2835025.9          64        128   00:00:25      3088K  COMPLETED 
+2835025.10         64        128   00:00:05      3080K  COMPLETED 
+2835025.11         64        128   00:00:36     47296K  COMPLETED 
+2835025.12         64        128   00:00:05      3088K  COMPLETED 
