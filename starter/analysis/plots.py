@@ -81,18 +81,22 @@ def save(fig, name, outdir):
 
 # ---------------------------------------------------------------- figures
 
-def fig_datasets(rows, outdir, md):
+def fig_datasets(rows, outdir, md, fallback=()):
+    """rows: the standard runs; a data set with none there (gist1m, run once
+    with the first tile) is taken from fallback and marked."""
     base = dict(mode="both", p=64, thread=1, cpus=2)
-    present = [d for d in DATASETS if pick(rows, data=d, **base)]
+    present = [d for d in DATASETS if pick(rows, data=d, **base) or pick(fallback, data=d, **base)]
+    src = {d: rows if pick(rows, data=d, **base) else fallback for d in present}
     md.append("## Time per data set and part (64 processes x 2 cores, thread on)\n")
     md.append("| data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |")
     md.append("|---|---|---|---|---|---|---|")
     for d in present:
-        t = {pt: med(pick(rows, data=d, part=pt, **base))[0] for pt in (1, 2, 3)}
+        t = {pt: med(pick(src[d], data=d, part=pt, **base))[0] for pt in (1, 2, 3)}
         r2 = t[1] / t[2] if t[1] and t[2] else None
         r3 = t[1] / t[3] if t[1] and t[3] else None
-        md.append("| %s | %s | %s | %s | %s | %s | %s |" % (
-            d, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
+        mark = "" if src[d] is rows else " (first tile, BS 512)"
+        md.append("| %s%s | %s | %s | %s | %s | %s | %s |" % (
+            d, mark, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(r2), fmt(r3), fmt(FAISS.get(d), 1)))
     md.append("")
     if not present:
         print("skip fig_datasets: no 64 x 2 runs yet"); return
@@ -100,7 +104,7 @@ def fig_datasets(rows, outdir, md):
     axes = [axes] if len(present) == 1 else axes
     for ax, d in zip(axes, present):
         for pt in (1, 2, 3):
-            t, n = med(pick(rows, data=d, part=pt, **base))
+            t, n = med(pick(src[d], data=d, part=pt, **base))
             if t is None:
                 continue
             ax.bar(pt, t, width=0.7, color=PART_COLOR[pt], edgecolor="white", linewidth=2)
@@ -113,7 +117,7 @@ def fig_datasets(rows, outdir, md):
                         textcoords="offset points", ha="center", va="bottom",
                         color=INK, fontsize=8)
             ticks.append(4); names.append("FAISS*")
-        ax.set_title(d)
+        ax.set_title(d if src[d] is rows else d + " (BS 512)")
         ax.set_xticks(ticks, names)
         ax.set_xlim(0.4, len(ticks) + 0.6)
         ax.grid(axis="x", visible=False)
@@ -266,6 +270,24 @@ def fig_tiles(rows, outdir, md):
     save(fig, "fig_tiles.png", outdir)
 
 
+def table_before_after(allrows, std, md):
+    if std == 512:
+        return
+    base = dict(mode="both", thread=1, cpus=2)
+    md.append("## Before and after the cache-sized tile (BS %d) - 2 cores per process, thread on\n" % std)
+    md.append("| data | p | part | first tile, BS 512 (s) | BS %d (s) | faster by |" % std)
+    md.append("|---|---|---|---|---|---|")
+    keys = sorted({(r["data"], r["p"], r["part"]) for r in allrows
+                   if r["bs"] == std and all(r.get(k) == v for k, v in base.items())},
+                  key=lambda k: (DATASETS.index(k[0]) if k[0] in DATASETS else 9, k[1], k[2]))
+    for d, p, pt in keys:
+        a = med(pick(allrows, data=d, p=p, part=pt, bs=512, **base))[0]
+        b = med(pick(allrows, data=d, p=p, part=pt, bs=std, **base))[0]
+        md.append("| %s | %d | %d | %s | %s | %s |" % (
+            d, p, pt, fmt(a), fmt(b), "–" if not (a and b) else "%.2fx" % (a / b)))
+    md.append("")
+
+
 def fig_variability(rows, outdir, md):
     rs = pick(rows, data="personal", part=3, p=64, mode="both", thread=1, cpus=2)
     v = [r["total"] for r in rs]
@@ -338,11 +360,19 @@ def main():
     outdir = sys.argv[2] if len(sys.argv) > 2 else "plots"
     os.makedirs(outdir, exist_ok=True)
     allrows = load(path)
-    rows = [r for r in allrows if r["bs"] == 512]          # the standard runs
-    print("%s: %d runs (%d with the standard tile, BS = 512)" % (path, len(allrows), len(rows)))
+    # the standard runs: the tuned tile (BS 16) once there are such runs,
+    # else the first one (BS 512).  A third argument chooses another.
+    bss = {r["bs"] for r in allrows}
+    std = int(sys.argv[3]) if len(sys.argv) > 3 else (16 if 16 in bss else 512)
+    rows = [r for r in allrows if r["bs"] == std]
+    first = [r for r in allrows if r["bs"] == 512]
+    print("%s: %d runs, %d with the standard tile BS = %d" % (path, len(allrows), len(rows), std))
     md = ["# Tables (from %s, %d runs; medians when a case ran more than once)\n"
-          % (os.path.basename(path), len(allrows))]
-    for f in (fig_datasets, fig_scaling, fig_hiding, fig_variability, fig_memory):
+          % (os.path.basename(path), len(allrows)),
+          "Standard runs: tile BS = %d queries.  All figures but the tile ones use them.\n" % std]
+    fig_datasets(rows, outdir, md, fallback=first)
+    table_before_after(allrows, std, md)
+    for f in (fig_scaling, fig_hiding, fig_variability, fig_memory):
         f(rows, outdir, md)
     fig_tiles(allrows, outdir, md)
     with open(os.path.join(outdir, "tables.md"), "w") as f:

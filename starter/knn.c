@@ -30,7 +30,10 @@
  *   -m MODE   both (default) | comp (computation only) | comm (communication only)
  *             comp and comm give wrong answers on purpose: they are for timing,
  *             and write no output
- *   -b BS     tile size of update_knn (default 512)
+ *   -b BS     queries per tile of update_knn (default 512)
+ *   -c CB     candidates per tile (default 0: the whole block).  The tile of
+ *             distances G is CB x BS doubles: keep it small enough for the
+ *             cache (measured: 8192 x 16 = 1 MB is 2.4x faster than 33 MB)
  *   -v        verify: process 0 recomputes everything serially and compares
  *             (small n only)
  *
@@ -89,19 +92,20 @@ int main(int argc, char **argv) {
 
   /* ---- arguments ---- */
   uint64_t aem = 0; int have_aem = 0;
-  int64_t nsmall = 0, BS = 512;
+  int64_t nsmall = 0, BS = 512, CB = 0;
   const char *out = NULL;
   int mode = BOTH, verify = 0, opt;
-  while ((opt = getopt(argc, argv, "a:n:o:m:b:v")) != -1) {
+  while ((opt = getopt(argc, argv, "a:n:o:m:b:c:v")) != -1) {
     switch (opt) {
       case 'a': aem = strtoull(optarg, NULL, 10); have_aem = 1; break;
       case 'n': nsmall = atoll(optarg); break;
       case 'o': out = optarg; break;
       case 'm': mode = !strcmp(optarg, "comp") ? COMP : !strcmp(optarg, "comm") ? COMM : BOTH; break;
       case 'b': BS = atoll(optarg); break;
+      case 'c': CB = atoll(optarg); break;
       case 'v': verify = 1; break;
       default:  die("usage: knn <data> <part> [-a AEM] [-n N] [-o FILE|none] "
-                    "[-m both|comp|comm] [-b BS] [-v]");
+                    "[-m both|comp|comm] [-b BS] [-c CB] [-v]");
     }
   }
   if (argc - optind != 2) die("usage: knn <data> <part> [options]");
@@ -142,7 +146,8 @@ int main(int argc, char **argv) {
   double  *bufB = malloc(sizeof(double) * mmax * d);
   double  *nq   = malloc(sizeof(double) * m);
   double  *nc   = malloc(sizeof(double) * mmax);
-  double  *G    = malloc(sizeof(double) * mmax * BS);
+  int64_t gc = (CB > 0 && CB < mmax) ? CB : mmax;    /* rows of the tile G */
+  double  *G    = malloc(sizeof(double) * gc * BS);
   double  *bd   = malloc(sizeof(double) * m * K);
   int64_t *bi   = malloc(sizeof(int64_t) * m * K);
   if (!bufA || !bufB || !nq || !nc || !G || !bd || !bi) die("out of memory");
@@ -176,14 +181,15 @@ int main(int argc, char **argv) {
   if (rank == 0) {
     const char *job = getenv("SLURM_JOB_ID"), *step = getenv("SLURM_STEP_ID");
     printf("knn: job %s step %s: %s, n = %lld, d = %lld, k = %d, part %d, p = %d, "
-           "thread %d, mode %s, BS = %lld\n", job ? job : "-", step ? step : "-",
-           data, (long long)n, (long long)d, K, part, p, thread, mstr, (long long)BS);
+           "thread %d, mode %s, BS = %lld, CB = %lld\n", job ? job : "-", step ? step : "-",
+           data, (long long)n, (long long)d, K, part, p, thread, mstr, (long long)BS,
+           (long long)gc);
     double kb = part == 1 ? 16.0 * m * K                         /* own k-best        */
               : part == 2 ? 16.0 * (n + 2 * m) * K               /* all n, + own      */
               :             16.0 * (2 * m + 3 * mmax) * K;       /* own + 3 post-its  */
     printf("knn: memory per process ~ %.1f MB (Q %.1f, 2 buffers %.1f, G %.1f, k-best %.1f)\n",
-           (8.0 * (m * d + 2 * mmax * d + m + mmax + mmax * BS) + kb) / 1e6,
-           8.0 * m * d / 1e6, 16.0 * mmax * d / 1e6, 8.0 * mmax * BS / 1e6, kb / 1e6);
+           (8.0 * (m * d + 2 * mmax * d + m + mmax + gc * BS) + kb) / 1e6,
+           8.0 * m * d / 1e6, 16.0 * mmax * d / 1e6, 8.0 * gc * BS / 1e6, kb / 1e6);
     fflush(stdout);
   }
 
@@ -224,12 +230,12 @@ int main(int argc, char **argv) {
       if (mode == COMP && m_c > m) m_c = m;           /* timing only: Q against Q */
       sq_norms(cur, m_c, d, nc);
       if (part == 1)
-        update_knn(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, bd, bi);
+        update_knn(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, CB, bd, bi);
       else if (part == 2)
-        update_knn_sym(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, r == 0,
+        update_knn_sym(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, CB, r == 0,
                        rec + first * 2 * K, rec + first_c * 2 * K);
       else                                            /* own -> myrec, visitors -> Dcur */
-        update_knn_sym(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, r == 0,
+        update_knn_sym(Q, nq, m, first, cur, nc, m_c, first_c, d, K, G, BS, CB, r == 0,
                        myrec, Dcur);
       t_comp += MPI_Wtime() - tt;
     }
@@ -342,7 +348,7 @@ int main(int argc, char **argv) {
         double *rd = malloc(sizeof(double) * n * K); int64_t *ri = malloc(sizeof(int64_t) * n * K);
         sq_norms(X, n, d, nx);
         knn_init(rd, ri, n, K);
-        update_knn(X, nx, n, 0, X, nx, n, 0, d, K, Gs, 512, rd, ri);
+        update_knn(X, nx, n, 0, X, nx, n, 0, d, K, Gs, 512, 0, rd, ri);
         knn_finalize(rd, ri, n, K);
         double maxn = 0, maxe = 0;
         for (int64_t i = 0; i < n; i++) if (nx[i] > maxn) maxn = nx[i];

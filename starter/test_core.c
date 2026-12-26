@@ -9,8 +9,9 @@
  *   ref : slow brute force, the plain formula sum (x_t - y_t)^2, full sort
  *   (a) : update_knn once, Q = C = all points, tiles of 512
  *   (b) : the points split in 3 uneven blocks, update_knn on all 9 pairs
- *         of blocks (a "ring without MPI"), tiles of 7 (to test the last,
- *         smaller tile and first_q != first_c)
+ *         of blocks (a "ring without MPI"), tiles of 7 queries and chunks of
+ *         101 candidates (to test the last, smaller tile and chunk, and
+ *         first_q != first_c)
  * Distances are compared, not indices: ties are allowed.  Each reported
  * index is also checked: its true distance must equal the reported one.
  */
@@ -122,7 +123,7 @@ int main(int argc, char **argv) {
     double *G = malloc(sizeof(double) * n * 512);
     knn_init(bd, bi, n, K);
     t0 = now();
-    update_knn(X, nrm, n, 0, X, nrm, n, 0, d, K, G, 512, bd, bi);
+    update_knn(X, nrm, n, 0, X, nrm, n, 0, d, K, G, 512, 0, bd, bi);
     knn_finalize(bd, bi, n, K);
     printf("  (a)  update_knn, one call:  %.3f s\n", now() - t0);
     ok &= check("(a)", X, n, d, bd, bi, ref, tol);
@@ -136,7 +137,7 @@ int main(int argc, char **argv) {
     for (int r = 0; r <= nb; r++) f[r] = n * r / nb;  /* as read_share */
     int64_t mmax = 0;
     for (int r = 0; r < nb; r++) if (f[r + 1] - f[r] > mmax) mmax = f[r + 1] - f[r];
-    int64_t BS = 7;
+    int64_t BS = 7, CB = 101;          /* odd sizes: last tile and last chunk smaller */
     double *G = malloc(sizeof(double) * mmax * BS);
     knn_init(bd, bi, n, K);
     t0 = now();
@@ -144,9 +145,9 @@ int main(int argc, char **argv) {
       for (int c = 0; c < nb; c++)
         update_knn(X + f[q] * d, nrm + f[q], f[q + 1] - f[q], f[q],
                    X + f[c] * d, nrm + f[c], f[c + 1] - f[c], f[c],
-                   d, K, G, BS, bd + f[q] * K, bi + f[q] * K);
+                   d, K, G, BS, CB, bd + f[q] * K, bi + f[q] * K);
     knn_finalize(bd, bi, n, K);
-    printf("  (b)  update_knn, 3 blocks:  %.3f s\n", now() - t0);
+    printf("  (b)  update_knn, 3 blocks, BS 7, CB 101:  %.3f s\n", now() - t0);
     ok &= check("(b)", X, n, d, bd, bi, ref, tol);
     free(G);
   }

@@ -22,11 +22,13 @@ void sq_norms(const double *X, int64_t m, int64_t d, double *nrm);
 /* Update the k best of the m_q points of Q with the m_c candidates of C.
  * Q, C: d x m_q and d x m_c.  nq, nc: their squared norms.
  * first_q, first_c: global index of the first point of Q and of C.
- * G: workspace of at least m_c * BS doubles.  Q is processed in tiles of
- * BS points, so G never holds more than m_c x BS distances.            */
+ * G: workspace of at least min(m_c, CB) * BS doubles.  Q is processed in
+ * tiles of BS points and C in chunks of CB points (CB <= 0: all of C at
+ * once), so G never holds more than CB x BS distances: with CB fixed, the
+ * tile has the same size, and fits the cache the same way, for every p.  */
 void update_knn(const double *Q, const double *nq, int64_t m_q, int64_t first_q,
                 const double *C, const double *nc, int64_t m_c, int64_t first_c,
-                int64_t d, int k, double *G, int64_t BS,
+                int64_t d, int k, double *G, int64_t BS, int64_t CB,
                 double *bd, int64_t *bi);
 
 /* For each of m points: sort its k pairs by increasing distance, then
@@ -49,7 +51,7 @@ void rec_init(double *rec, int64_t m, int k);
  * side is updated, because both (a,b) and (b,a) are computed anyway.     */
 void update_knn_sym(const double *Q, const double *nq, int64_t m_q, int64_t first_q,
                     const double *C, const double *nc, int64_t m_c, int64_t first_c,
-                    int64_t d, int k, double *G, int64_t BS, int self,
+                    int64_t d, int k, double *G, int64_t BS, int64_t CB, int self,
                     double *rec_q, double *rec_c);
 
 /* inout[i] <- the k best of in[i] and inout[i], for m records. */

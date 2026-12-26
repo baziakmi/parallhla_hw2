@@ -8,7 +8,7 @@
 #SBATCH --output=%x-%j.out
 # RUN THIS FIRST.  Correctness only, small and cheap: the serial kernel,
 # then all three parts on 8 processes against a serial answer (-v).
-# Every line must say PASS before you submit anything else.
+# Every result line must say PASS before you submit anything else.
 # These runs print TEST lines, not CSV: they do not go into times.csv.
 #   cd starter && sbatch jobs/check.sh
 source /mnt/apps/share/pds-data/sw/env.sh
@@ -21,9 +21,10 @@ srun --ntasks=1 --cpus-per-task=1 ./test_core personal $AEM 2000
 for part in 1 2 3; do
   srun ./knn personal $part -a $AEM -n 5003 -v -o none
 done
+srun ./knn personal 3 -a $AEM -n 5003 -b 7 -c 113 -v -o none   # odd tiles and chunks
 export MPIR_CVAR_ASYNC_PROGRESS=0                       # and once without the thread
 srun ./knn personal 3 -a $AEM -n 5003 -v -o none
 OUT=$SLURM_JOB_NAME-$SLURM_JOB_ID.out          # count only the result lines
-echo "---- result lines: passed / failed (expect 6 / 0)"
+echo "---- result lines: passed / failed (expect 7 / 0)"
 grep -E "verify against|^tolerance" $OUT | grep -c PASS
 grep -E "verify against|^tolerance" $OUT | grep -c FAIL
