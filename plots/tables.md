@@ -1,26 +1,32 @@
 # Tables (from times.csv, 74 runs; medians when a case ran more than once)
 
-Standard runs: tile BS = 16 queries.  All figures but the tile ones use them.
+Standard runs: tile BS = 16 queries, used for the personal-data figures (scaling, hiding, variability).
+
+## Runs left out (analysis/exclude.csv)
+
+- job 2833853 (6 runs): node cn48 ~1.6x slower during this job: sift1m Part 1 took 285.7 s here, 176 s in three runs on other jobs (2834999 cn32, 2835020 x2); repeated on one node in mnist_sift_1node
 
 ## Time per data set and part (64 processes x 2 cores, thread on)
 
+Each data set with the tile size BS that was faster for it (both are in the next table).
+
 | data | Part 1 (s) | Part 2 (s) | Part 3 (s) | P1/P2 | P1/P3 | FAISS, 128 proc. (s) |
 |---|---|---|---|---|---|---|
-| mnist | 6.74 | 3.65 | 3.63 | 1.85 | 1.86 | 1.9 |
-| sift1m | 320.03 | 180.91 | 186.50 | 1.77 | 1.72 | 171.0 |
-| personal | 35.29 | 22.35 | 23.20 | 1.58 | 1.52 | – |
-| gist1m (first tile, BS 512) | – | – | 513.34 | – | – | 381.0 |
+| mnist (BS 512) | 4.56 | 2.50 | 2.47 | 1.83 | 1.85 | 1.9 |
+| sift1m (BS 512) | 176.19 | 150.05 | 149.97 | 1.17 | 1.17 | 171.0 |
+| personal (BS 16) | 35.29 | 22.35 | 23.20 | 1.58 | 1.52 | – |
+| gist1m (BS 512) | – | – | 513.34 | – | – | 381.0 |
 
 ## Before and after the cache-sized tile (BS 16) - 2 cores per process, thread on
 
 | data | p | part | first tile, BS 512 (s) | BS 16 (s) | faster by |
 |---|---|---|---|---|---|
-| mnist | 64 | 1 | 4.58 | 6.74 | 0.68x |
-| mnist | 64 | 2 | 2.52 | 3.65 | 0.69x |
-| mnist | 64 | 3 | 2.50 | 3.63 | 0.69x |
+| mnist | 64 | 1 | 4.56 | 6.74 | 0.68x |
+| mnist | 64 | 2 | 2.50 | 3.65 | 0.68x |
+| mnist | 64 | 3 | 2.47 | 3.63 | 0.68x |
 | sift1m | 64 | 1 | 176.19 | 320.03 | 0.55x |
-| sift1m | 64 | 2 | 149.94 | 180.91 | 0.83x |
-| sift1m | 64 | 3 | 149.78 | 186.50 | 0.80x |
+| sift1m | 64 | 2 | 150.05 | 180.91 | 0.83x |
+| sift1m | 64 | 3 | 149.97 | 186.50 | 0.80x |
 | personal | 8 | 1 | 385.84 | 350.94 | 1.10x |
 | personal | 8 | 2 | 251.12 | 237.24 | 1.06x |
 | personal | 8 | 3 | 251.08 | 237.10 | 1.06x |
@@ -64,13 +70,13 @@ The wait column is the time in MPI_Wait of the real run (max over processes): it
 
 | data | p | Part 1 | Part 2 | Part 3 |
 |---|---|---|---|---|
-| mnist | 64 | 3 | 3 | 3 |
-| sift1m | 64 | 88 | 239 | 95 |
-| personal | 8 | 136 | 207 | 166 |
-| personal | 16 | 82 | 158 | 97 |
-| personal | 32 | 59 | 136 | 66 |
-| personal | 64 | 46 | 3 | 3 |
-| personal | 128 | 24 | – | – |
+| sift1m | 64 | 148 | 269 | 125 |
+| personal | 8 | 263 | 334 | 293 |
+| personal | 16 | 146 | 222 | 161 |
+| personal | 32 | 90 | 167 | 97 |
+| personal | 64 | 64 | 157 | 82 |
+| personal | 128 | 42 | – | – |
+| gist1m | 64 | – | – | 453 |
 
 Note: sacct samples memory every few seconds; very short steps can show too little.
 
