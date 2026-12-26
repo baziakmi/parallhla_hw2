@@ -227,31 +227,42 @@ def fig_hiding(rows, outdir, md):
 
 
 def fig_tiles(rows, outdir, md):
+    """Tile sizes are compared only WITHIN one job: same nodes, same neighbours."""
     rs = pick(rows, data="personal", part=1, p=64, mode="both", thread=1, cpus=2)
-    bss = sorted({r["bs"] for r in rs})
-    if len(bss) < 2:
-        print("skip fig_tiles: one tile size only"); return
+    jobs = defaultdict(list)
+    for r in rs:
+        jobs[r["job"]].append(r)
+    jobs = {j: v for j, v in jobs.items() if len({r["bs"] for r in v}) >= 2}
+    if not jobs:
+        print("skip fig_tiles: no job with two tile sizes"); return
     md.append("## Tile size BS, Part 1, personal, 64 x 2, thread on\n")
-    md.append("The tile of distances G is m_c x BS doubles per process (m_c = 8192 here).\n")
-    md.append("| BS | G tile (MB) | total (s) | compute (s) | runs |")
-    md.append("|---|---|---|---|---|")
-    xs, ys = [], []
-    for b in bss:
-        t, nrun = med(pick(rs, bs=b))
-        c = med(pick(rs, bs=b), "compute")[0]
-        md.append("| %d | %.1f | %s | %s | %d |" % (b, 8192 * b * 8 / 1e6, fmt(t), fmt(c), nrun))
-        xs.append(b); ys.append(t)
+    md.append("The tile of distances G is m_c x BS doubles per process (m_c = 8192 here). "
+              "Only runs of the same job (same nodes) are compared.\n")
+    md.append("| job | nodes | BS | G tile (MB) | total (s) | compute (s) | vs BS = 512 |")
+    md.append("|---|---|---|---|---|---|---|")
+    fig, ax = plt.subplots(figsize=(4.4, 2.9))
+    for ji, (j, v) in enumerate(sorted(jobs.items())):
+        v = sorted(v, key=lambda r: r["bs"])
+        ref = next((r["total"] for r in v if r["bs"] == 512), None)
+        for r in v:
+            md.append("| %s | %s | %d | %.1f | %s | %s | %s |" % (
+                j, r.get("nodes") or "?", r["bs"], 8192 * r["bs"] * 8 / 1e6,
+                fmt(r["total"]), fmt(r["compute"]),
+                "–" if ref is None else "%.2fx" % (ref / r["total"])))
+        xs = [r["bs"] for r in v]; ys = [r["total"] for r in v]
+        ax.plot(xs, ys, color=PART_COLOR[1 + ji % 3], linewidth=2, marker="o", markersize=6,
+                markeredgecolor="white", markeredgewidth=1.5,
+                label="job %s (%s)" % (j, v[0].get("nodes") or "?"))
+        for x, y in zip(xs, ys):
+            ax.annotate("%.1f" % y, (x, y), xytext=(0, 6), textcoords="offset points",
+                        ha="center", fontsize=7, color=INK)
     md.append("")
-    fig, ax = plt.subplots(figsize=(4.2, 2.8))
-    ax.plot(xs, ys, color=PART_COLOR[1], linewidth=2, marker="o", markersize=6,
-            markeredgecolor="white", markeredgewidth=1.5)
-    for x, y in zip(xs, ys):
-        ax.annotate("%.1f" % y, (x, y), xytext=(0, 6), textcoords="offset points",
-                    ha="center", fontsize=7, color=INK)
-    ax.set_xscale("log", base=2); ax.set_xticks(xs, [str(x) for x in xs]); ax.minorticks_off()
-    ax.set_ylim(0, max(ys) * 1.2)
+    allx = sorted({r["bs"] for v in jobs.values() for r in v})
+    ax.set_xscale("log", base=2); ax.set_xticks(allx, [str(x) for x in allx]); ax.minorticks_off()
+    ax.set_ylim(0, ax.get_ylim()[1] * 1.2)
     ax.set_xlabel("tile size BS (queries per dgemm)"); ax.set_ylabel("time (s)")
     ax.set_title("Part 1, personal, 64 x 2: tile size")
+    ax.legend(fontsize=7, loc="lower right")
     save(fig, "fig_tiles.png", outdir)
 
 
