@@ -3,6 +3,7 @@
 #SBATCH --partition=rome
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=2
+#SBATCH --nodes=1
 #SBATCH --mem-per-cpu=1G
 #SBATCH --time=00:40:00
 #SBATCH --output=%x-%j.out
@@ -20,9 +21,6 @@ source jobs/config.sh
 echo "job $SLURM_JOB_ID on $SLURM_JOB_NODELIST"
 
 export MPIR_CVAR_ASYNC_PROGRESS=1
-for bs in 128 32 8; do
-  srun ./knn personal 1 -a $AEM -b $bs -o none
-done
 srun ./knn sift1m 1 -m comm -o none
 srun ./knn sift1m 1 -m comp -o none
 export MPIR_CVAR_ASYNC_PROGRESS=0

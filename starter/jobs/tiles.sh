@@ -3,6 +3,7 @@
 #SBATCH --partition=rome
 #SBATCH --ntasks=64
 #SBATCH --cpus-per-task=2
+#SBATCH --nodes=1
 #SBATCH --mem-per-cpu=1G
 #SBATCH --time=00:25:00
 #SBATCH --output=%x-%j.out
