@@ -15,13 +15,26 @@ a (job, step) seen again is replaced.  Only the standard library.
 import argparse, csv, re, sys
 
 COLS = ["job", "step", "data", "part", "p", "thread", "total",
-        "mode", "compute", "wait", "reduce", "bs", "cpus_per_task", "maxrss_mb", "nodes"]
+        "mode", "compute", "wait", "reduce", "bs", "cpus_per_task", "maxrss_mb", "nodes",
+        "nnodes"]
 CSV_COLS = COLS[:12]      # what knn prints (older runs: 11, without bs = 512)
 
 # sacct line:  2828024.3   64   128   00:00:41   51234K   COMPLETED
 SACCT = re.compile(r"^(\d+)\.(\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+\S+")
 JOBLINE = re.compile(r"^job (\d+) on (\S+)")     # first line of every job script
 UNIT = {"K": 1 / 1024, "M": 1, "G": 1024, "T": 1024 * 1024}
+
+
+def count_nodes(s):
+    """cn43 -> 1;  cn[32-33,43] -> 3;  cn[1-4] -> 4"""
+    m = re.match(r"^[A-Za-z]+\[(.*)\]$", s or "")
+    if not m:
+        return 1 if s else ""
+    n = 0
+    for part in m.group(1).split(","):
+        a, _, b = part.partition("-")
+        n += int(b) - int(a) + 1 if b else 1
+    return n
 
 
 def rss_mb(text):
@@ -69,6 +82,7 @@ def main():
             r["cpus_per_task"], r["maxrss_mb"] = extra[key]
         if key[0] in nodes:
             r["nodes"] = nodes[key[0]]
+        r["nnodes"] = count_nodes(r.get("nodes", ""))
 
     out = sorted(rows.values(), key=lambda r: (int(r["job"]), int(r["step"])))
     with open(a.out, "w", newline="") as f:

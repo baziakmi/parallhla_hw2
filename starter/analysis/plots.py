@@ -40,6 +40,8 @@ def load(path):
                 r[k] = float(r[k]) if r.get(k) not in (None, "") else None
             r["maxrss_mb"] = float(r["maxrss_mb"]) if r.get("maxrss_mb") else None
             r["bs"] = int(r.get("bs") or 512)
+            nn = r.get("nnodes")
+            r["nnodes"] = int(nn) if nn not in (None, "") else 1
             c = r.get("cpus_per_task")
             r["cpus"] = int(c) if c else (1 if r["p"] == 128 else 2)
             rows.append(r)
@@ -294,6 +296,31 @@ def fig_tiles(rows, outdir, md):
     save(fig, "fig_tiles.png", outdir)
 
 
+def table_network(rows, md):
+    """The same run on one node and over the network (2+ nodes, Ethernet)."""
+    multi = [r for r in rows if r["nnodes"] > 1]
+    if not multi:
+        return
+    md.append("## One node against the network (2+ nodes, MPI over 10 Gb/s Ethernet)\n")
+    md.append("Same data, part, p, cores per process, thread and tile; medians over runs.  "
+              "wait = time in MPI_Wait (max over processes).\n")
+    md.append("| data | part | p x cores | thread | BS | mode | 1 node (s) | wait | nodes | network (s) | wait | network / 1 node |")
+    md.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    keys = sorted({(r["data"], r["part"], r["p"], r["cpus"], r["thread"], r["bs"], r["mode"], r["nnodes"])
+                   for r in multi},
+                  key=lambda k: (DATASETS.index(k[0]) if k[0] in DATASETS else 9,) + k[1:])
+    for d, pt, p, c, th, b, mode, nn in keys:
+        sel = dict(data=d, part=pt, p=p, cpus=c, thread=th, bs=b, mode=mode)
+        one = [r for r in pick(rows, **sel) if r["nnodes"] == 1]
+        net = [r for r in pick(rows, **sel) if r["nnodes"] == nn]
+        t1, w1 = med(one)[0], med(one, "wait")[0]
+        tn, wn = med(net)[0], med(net, "wait")[0]
+        md.append("| %s | %d | %d x %d | %s | %d | %s | %s | %s | %d | %s | %s | %s |" % (
+            d, pt, p, c, "on" if th else "off", b, mode, fmt(t1), fmt(w1), nn, fmt(tn), fmt(wn),
+            "–" if not (t1 and tn) else "%.2fx" % (tn / t1)))
+    md.append("")
+
+
 def table_before_after(allrows, std, md):
     if std == 512:
         return
@@ -402,6 +429,10 @@ def main():
             excl = {r["job"]: r["reason"] for r in csv.DictReader(f)}
     dropped = [r for r in allrows if r["job"] in excl]
     allrows = [r for r in allrows if r["job"] not in excl]
+    # runs over the network (2+ nodes) get their own table; every other
+    # figure and table uses the one-node runs only, so medians never mix them
+    netrows = allrows
+    allrows = [r for r in allrows if r["nnodes"] <= 1]
     # the standard runs: the tuned tile (BS 16) once there are such runs,
     # else the first one (BS 512).  A third argument chooses another.
     bss = {r["bs"] for r in allrows}
@@ -422,6 +453,7 @@ def main():
     for f in (fig_scaling, fig_hiding, fig_variability):
         f(rows, outdir, md)
     fig_memory(allrows, outdir, md)
+    table_network(netrows, md)
     fig_tiles(allrows, outdir, md)
     with open(os.path.join(outdir, "tables.md"), "w") as f:
         f.write("\n".join(md) + "\n")
