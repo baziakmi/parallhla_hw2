@@ -5,7 +5,7 @@
     python3 analysis/collect_times.py -o ../times.csv *.out
 
 Takes every line that knn printed as
-    CSV,job,step,data,part,p,thread,total,mode,compute,wait,reduce
+    CSV,job,step,data,part,p,thread,total,mode,compute,wait,reduce[,bs[,n]]
 (TEST lines from the -n / -v check runs are ignored), and adds, from the
 sacct table each job prints at its end, the cores per process and the
 MaxRSS of the same job step, and from the first line ("job N on cn...")
@@ -15,9 +15,10 @@ a (job, step) seen again is replaced.  Only the standard library.
 import argparse, csv, re, sys
 
 COLS = ["job", "step", "data", "part", "p", "thread", "total",
-        "mode", "compute", "wait", "reduce", "bs", "cpus_per_task", "maxrss_mb", "nodes",
-        "nnodes"]
-CSV_COLS = COLS[:12]      # what knn prints (older runs: 11, without bs = 512)
+        "mode", "compute", "wait", "reduce", "bs", "n", "cpus_per_task", "maxrss_mb",
+        "nodes", "nnodes"]
+CSV_COLS = COLS[:13]      # what knn prints (older runs: no n, and the oldest no bs)
+FULL_N = {"mnist": 70000, "sift1m": 1000000, "gist1m": 1000000, "personal": 524288}
 
 # sacct line:  2828024.3   64   128   00:00:41   51234K   COMPLETED
 SACCT = re.compile(r"^(\d+)\.(\d+)\s+(\d+)\s+(\d+)\s+\S+\s+(\S+)\s+\S+")
@@ -68,6 +69,7 @@ def main():
                         continue          # not run under Slurm: no job, no record
                     r = dict(zip(CSV_COLS, v))
                     r.setdefault("bs", "512")      # runs before bs was printed
+                    r.setdefault("n", str(FULL_N.get(r["data"], "")))   # before n was
                     rows[(r["job"], r["step"])] = r
                 m = JOBLINE.match(line)
                 if m:
@@ -91,6 +93,8 @@ def main():
         for r in out:
             if not r.get("bs"):
                 r["bs"] = "512"
+            if not r.get("n"):
+                r["n"] = str(FULL_N.get(r["data"], ""))
             w.writerow({c: r.get(c, "") for c in COLS})
     print("%s: %d runs" % (a.out, len(out)), file=sys.stderr)
 

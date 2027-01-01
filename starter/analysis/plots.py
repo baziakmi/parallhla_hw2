@@ -40,6 +40,9 @@ def load(path):
                 r[k] = float(r[k]) if r.get(k) not in (None, "") else None
             r["maxrss_mb"] = float(r["maxrss_mb"]) if r.get("maxrss_mb") else None
             r["bs"] = int(r.get("bs") or 512)
+            FULL = {"mnist": 70000, "sift1m": 1000000, "gist1m": 1000000, "personal": 524288}
+            r["n"] = int(r.get("n") or FULL.get(r["data"], 0))
+            r["full"] = r["n"] == FULL.get(r["data"], r["n"])
             nn = r.get("nnodes")
             r["nnodes"] = int(nn) if nn not in (None, "") else 1
             c = r.get("cpus_per_task")
@@ -296,6 +299,54 @@ def fig_tiles(rows, outdir, md):
     save(fig, "fig_tiles.png", outdir)
 
 
+def fig_n(rows, outdir, md):
+    """Personal data set with n = 2^16 ... 2^20 points: one job, same p and tile."""
+    rs = [r for r in rows if r["data"] == "personal" and r["mode"] == "both"]
+    jobs = defaultdict(set)
+    for r in rs:
+        jobs[r["job"]].add(r["n"])
+    if not jobs or max(len(v) for v in jobs.values()) < 3:
+        print("skip fig_n: no job with 3+ values of n"); return
+    j = max(jobs, key=lambda x: (len(jobs[x]), int(x)))
+    rs = [r for r in rs if r["job"] == j]
+    p0, bs0 = rs[0]["p"], rs[0]["bs"]
+    ns = sorted({r["n"] for r in rs})
+    md.append("## Personal data set as n grows (job %s, p = %d, BS = %d)\n" % (j, p0, bs0))
+    md.append("Computation grows like n^2; the Part 2 reduction (and its k-best of all n points) "
+              "like n; the Part 3 return like n/p.\n")
+    md.append("| n | Part 1 (s) | Part 2 (s) | Part 3 (s) | P2 reduce (s) | P3 return (s) | "
+              "reduce / P2 | return / P3 | P3 / P2 |")
+    md.append("|---|---|---|---|---|---|---|---|---|")
+    for n in ns:
+        t = {pt: med(pick(rs, n=n, part=pt))[0] for pt in (1, 2, 3)}
+        rd = med(pick(rs, n=n, part=2), "reduce")[0]
+        rt = med(pick(rs, n=n, part=3), "reduce")[0]
+        md.append("| %d | %s | %s | %s | %s | %s | %s | %s | %s |" % (
+            n, fmt(t[1]), fmt(t[2]), fmt(t[3]), fmt(rd), fmt(rt),
+            "–" if not (rd is not None and t[2]) else "%.1f%%" % (100 * rd / t[2]),
+            "–" if not (rt is not None and t[3]) else "%.1f%%" % (100 * rt / t[3]),
+            "–" if not (t[2] and t[3]) else "%.3f" % (t[3] / t[2])))
+    md.append("")
+    fig, ax = plt.subplots(figsize=(4.6, 3.2))
+    for pt in (1, 2, 3):
+        xs = [n for n in ns if med(pick(rs, n=n, part=pt))[0]]
+        ys = [med(pick(rs, n=n, part=pt))[0] for n in xs]
+        if xs:
+            ax.plot(xs, ys, color=PART_COLOR[pt], linewidth=2, marker="o", markersize=6,
+                    markeredgecolor="white", markeredgewidth=1.5, label="Part %d" % pt)
+    t1 = med(pick(rs, n=ns[-1], part=1))[0]
+    if t1:
+        ax.plot(ns, [t1 * (n / ns[-1]) ** 2 for n in ns], color=INK2, linestyle="--",
+                linewidth=1, label="n\u00b2 (from Part 1)")
+    ax.set_xscale("log", base=2); ax.set_yscale("log")
+    ax.set_xticks(ns, ["2^%d" % (n.bit_length() - 1) if n & (n - 1) == 0 else str(n) for n in ns])
+    ax.minorticks_off(); nice_log_y(ax)
+    ax.set_xlabel("points n"); ax.set_ylabel("time (s)")
+    ax.set_title("Personal data set: time as n grows (p = %d)" % p0)
+    ax.legend(loc="upper left", fontsize=8)
+    save(fig, "fig_n.png", outdir)
+
+
 def table_network(rows, md):
     """The same run on one node and over the network (2+ nodes, Ethernet)."""
     multi = [r for r in rows if r["nnodes"] > 1]
@@ -431,8 +482,10 @@ def main():
     allrows = [r for r in allrows if r["job"] not in excl]
     # runs over the network (2+ nodes) get their own table; every other
     # figure and table uses the one-node runs only, so medians never mix them
+    nrows = [r for r in allrows if not r["full"] and r["nnodes"] <= 1]
+    allrows = [r for r in allrows if r["full"]]          # full data sets only...
     netrows = allrows
-    allrows = [r for r in allrows if r["nnodes"] <= 1]
+    allrows = [r for r in allrows if r["nnodes"] <= 1]   # ...and one node
     # the standard runs: the tuned tile (BS 16) once there are such runs,
     # else the first one (BS 512).  A third argument chooses another.
     bss = {r["bs"] for r in allrows}
@@ -454,6 +507,7 @@ def main():
         f(rows, outdir, md)
     fig_memory(allrows, outdir, md)
     table_network(netrows, md)
+    fig_n(nrows + [r for r in allrows if r["data"] == "personal"], outdir, md)
     fig_tiles(allrows, outdir, md)
     with open(os.path.join(outdir, "tables.md"), "w") as f:
         f.write("\n".join(md) + "\n")

@@ -300,12 +300,12 @@ int main(int argc, char **argv) {
            "   reduce/return max %.3f\n", mx[0], mx[1], sum[1] / p, mx[2], sum[2] / p, mx[3]);
     /* times.csv: job,step,data,part,p,thread,total, then extra columns */
     /* extra columns: mode, compute max, wait max, reduce (part 2) or return (part 3) max,
-     * tile size BS */
-    /* test runs (-n, -v) are marked TEST, so they never get into times.csv */
-    printf("%s,%s,%s,%s,%d,%d,%d,%.3f,%s,%.3f,%.3f,%.3f,%lld\n",
-           (nsmall > 0 || verify) ? "TEST" : "CSV", job ? job : "-",
+     * tile size BS, number of points n */
+    /* correctness runs (-v) are marked TEST, so they never get into times.csv */
+    printf("%s,%s,%s,%s,%d,%d,%d,%.3f,%s,%.3f,%.3f,%.3f,%lld,%lld\n",
+           verify ? "TEST" : "CSV", job ? job : "-",
            step ? step : "-", dname, part, p, thread, mx[0], mstr, mx[1], mx[2], mx[3],
-           (long long)BS);
+           (long long)BS, (long long)n);
     fflush(stdout);
   }
 
