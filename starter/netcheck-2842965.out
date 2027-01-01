@@ -1,0 +1,21 @@
+job 2842965 on cn[36-37]
+---- UCX_NET_DEVICES=bond0
+      1 knn: verify against serial: max |d2 - d2_serial| = 2.31e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
+---- UCX_NET_DEVICES=ens10f0np0,bond0
+      1 [1798812752.379392] [cn37:153634:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.404059] [cn37:153636:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.415250] [cn37:153633:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.420285] [cn37:153635:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.424681] [cn37:153631:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.424787] [cn37:153632:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.435636] [cn36:226320:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.435693] [cn36:226321:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.436052] [cn36:226319:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.436155] [cn36:226318:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.436365] [cn36:226323:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.436540] [cn36:226324:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.436790] [cn36:226325:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.437303] [cn37:153630:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.444243] [cn36:226322:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 [1798812752.453591] [cn37:153629:0]     ucp_context.c:1234 UCX  WARN  network device 'ens10f0np0' is not available, please use one or more of: 'bond0'(tcp), 'bond0.354'(tcp), 'ibs1'(tcp), 'lo'(tcp), 'mlx5_0:1'(ib)
+      1 knn: verify against serial: max |d2 - d2_serial| = 2.31e-14, max |d2 - true d2 of idx| = 5.15e-14 (tol 9.14e-13), bad idx 0: PASS
